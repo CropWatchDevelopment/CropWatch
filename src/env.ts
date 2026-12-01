@@ -38,6 +38,8 @@ export const variables = defineEnvVars({
 	PUBLIC_RECAPTCHA_SITE_KEY: { public: true, schema: optional },
 	PRIVATE_RECAPTCHA_API_BASE_URL: { schema: optional },
 	PRIVATE_LIBELLUS_BASE_URL: { schema: optional },
+	// Shared with the API: proves our server forwarded the browser's address (audit log).
+	PRIVATE_CW_FORWARD_KEY: { schema: optional },
 	PRIVATE_LIBELLUS_API_TOKEN: { schema: optional },
 	ORGS_ENABLED: { schema: optional }
 });

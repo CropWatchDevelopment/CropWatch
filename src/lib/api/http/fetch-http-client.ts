@@ -15,6 +15,8 @@ export interface FetchHttpClientOptions {
 	authToken?: AuthTokenSource;
 	/** The UI language, read on every request and sent as `Accept-Language` (the API sorts names in it). */
 	locale?: () => string;
+	/** Extra headers read on every request (who the client is, for the API's audit log). */
+	clientHeaders?: () => Record<string, string>;
 	/** Hours added to response `created_at` values (default 0, i.e. `+00:00`). */
 	timeZoneOffset?: number;
 	/**
@@ -54,6 +56,7 @@ export class FetchHttpClient implements HttpClient {
 	readonly #fetch: FetchFn;
 	readonly #authToken: AuthTokenSource;
 	readonly #locale: (() => string) | undefined;
+	readonly #clientHeaders: (() => Record<string, string>) | undefined;
 	readonly #timeZoneOffset: number;
 	readonly #maxAttempts: number;
 	readonly #wait: (ms: number) => Promise<void>;
@@ -63,6 +66,7 @@ export class FetchHttpClient implements HttpClient {
 		this.#fetch = options.fetch;
 		this.#authToken = options.authToken;
 		this.#locale = options.locale;
+		this.#clientHeaders = options.clientHeaders;
 		this.#timeZoneOffset =
 			typeof options.timeZoneOffset === 'number' && Number.isFinite(options.timeZoneOffset)
 				? options.timeZoneOffset
@@ -96,6 +100,10 @@ export class FetchHttpClient implements HttpClient {
 				'Accept',
 				responseType === 'json' ? 'application/json' : 'text/plain, text/html, */*'
 			);
+		}
+
+		for (const [name, value] of Object.entries(this.#clientHeaders?.() ?? {})) {
+			if (!resolvedHeaders.has(name)) resolvedHeaders.set(name, value);
 		}
 
 		const locale = this.#locale?.();
