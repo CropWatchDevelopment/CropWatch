@@ -20,6 +20,7 @@ const LEGAL_STATUS_ENDPOINT = '/auth/legal-status';
 const LEGAL_ACCEPTANCE_ENDPOINT = '/auth/legal-acceptance';
 const WHATS_NEW_ENDPOINT = '/auth/whats-new';
 const WHATS_NEW_SEEN_ENDPOINT = '/auth/whats-new/seen';
+const LOGOUT_ENDPOINT = '/auth/logout';
 const ACCOUNT_REMOVAL_CHALLENGE_ENDPOINT = '/account-removal/challenge';
 const ACCOUNT_REMOVAL_REQUEST_ENDPOINT = '/account-removal/request';
 
@@ -34,6 +35,8 @@ export interface AccountRepository {
 	acceptLegalDocuments(payload: AcceptLegalRequest): Promise<LegalStatusDto>;
 	getWhatsNewStatus(): Promise<WhatsNewStatusDto>;
 	markWhatsNewSeen(): Promise<WhatsNewStatusDto>;
+	/** Ends this session in Supabase Auth through the API, which records the sign-out. */
+	logout(): Promise<void>;
 	/**
 	 * Public account-removal endpoints: always sent without a session token.
 	 * Call them from the browser, not SSR: the API rate-limits anonymous callers
@@ -96,6 +99,10 @@ export class HttpAccountRepository implements AccountRepository {
 
 	public markWhatsNewSeen(): Promise<WhatsNewStatusDto> {
 		return this.#http.request<WhatsNewStatusDto>(WHATS_NEW_SEEN_ENDPOINT, { method: 'POST' });
+	}
+
+	public async logout(): Promise<void> {
+		await this.#http.request<unknown>(LOGOUT_ENDPOINT, { method: 'POST' });
 	}
 
 	public getAccountRemovalChallenge(): Promise<AccountRemovalChallengeDto> {

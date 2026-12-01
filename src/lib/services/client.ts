@@ -22,6 +22,8 @@ export function createClientServices({ config, authToken }: ClientServicesOption
 		fetch: (input, init) => globalThis.fetch(input, init),
 		authToken,
 		locale: getLocale,
+		// The browser calls the API directly, so the API sees the real address.
+		clientHeaders: () => ({ 'x-cw-client': 'web' }),
 		retryUnauthorizedOnce: browser
 	});
 	return createAppServices(http, config.endpoints);

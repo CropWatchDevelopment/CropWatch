@@ -28,6 +28,7 @@ export function testServerConfig(overrides: Partial<ServerConfig> = {}): ServerC
 		},
 		libellus: { baseUrl: 'https://libellus.test/api/', apiToken: 'libellus-token' },
 		orgsEnabled: false,
+		auditForwardKey: '',
 		...overrides
 	};
 }

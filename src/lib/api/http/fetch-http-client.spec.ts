@@ -159,6 +159,24 @@ describe('FetchHttpClient requests', () => {
 		expect(fake.requests.map((r) => r.headers.get('accept-language'))).toEqual(['ja', 'en', 'fr']);
 	});
 
+	it('adds the client headers on every request, without overriding the caller', async () => {
+		const fake = createFakeFetch();
+		let ip = '198.51.100.1';
+		const http = client(fake.fetch, {
+			clientHeaders: () => ({ 'x-cw-client': 'web', 'x-cw-client-ip': ip })
+		});
+
+		await http.request('/a');
+		ip = '198.51.100.2';
+		await http.request('/b', { headers: { 'x-cw-client': 'test' } });
+
+		expect(fake.requests.map((r) => r.headers.get('x-cw-client-ip'))).toEqual([
+			'198.51.100.1',
+			'198.51.100.2'
+		]);
+		expect(fake.requests.map((r) => r.headers.get('x-cw-client'))).toEqual(['web', 'test']);
+	});
+
 	it('sends no Accept-Language without a locale', async () => {
 		const fake = createFakeFetch();
 

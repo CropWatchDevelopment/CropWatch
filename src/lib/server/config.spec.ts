@@ -21,7 +21,8 @@ describe('readServerConfig', () => {
 				logLevel: 'info'
 			},
 			libellus: { baseUrl: '', apiToken: '' },
-			orgsEnabled: false
+			orgsEnabled: false,
+			auditForwardKey: ''
 		});
 	});
 
@@ -31,6 +32,7 @@ describe('readServerConfig', () => {
 				PRIVATE_RECAPTCHA_API_BASE_URL: 'http://127.0.0.1:4174//',
 				PRIVATE_LIBELLUS_BASE_URL: '  https://libellus.test/api  ',
 				PRIVATE_LIBELLUS_API_TOKEN: ' token ',
+				PRIVATE_CW_FORWARD_KEY: ' forward-key ',
 				ORGS_ENABLED: 'true'
 			},
 			{ PRIVATE_RECAPTCHA_LOG_LEVEL: 'DEBUG' },
@@ -41,6 +43,7 @@ describe('readServerConfig', () => {
 		expect(config.recaptcha.logLevel).toBe('debug');
 		expect(config.libellus).toEqual({ baseUrl: 'https://libellus.test/api', apiToken: 'token' });
 		expect(config.orgsEnabled).toBe(true);
+		expect(config.auditForwardKey).toBe('forward-key');
 	});
 
 	it('only enables organizations for exactly "true"', () => {

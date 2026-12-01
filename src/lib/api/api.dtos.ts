@@ -1682,3 +1682,113 @@ export interface OverviewDto {
 		activeAlerts: OverviewAttentionGroupDto[];
 	};
 }
+
+// ── Audit log (staff only; GET /v1/admin/audit/*) ───────────────────────────
+
+export type AuditOutcome = 'success' | 'denied' | 'failed';
+
+/** One action: a login, a logout, a create / update / delete, an export. */
+export interface AuditEventDto {
+	id: number;
+	occurred_at: string;
+	/** `api`, `supabase-auth`, … */
+	source: string;
+	request_id: string | null;
+	session_id: string | null;
+	actor_type: 'user' | 'staff' | 'service' | 'webhook' | 'system' | 'anonymous';
+	actor_user_id: string | null;
+	actor_email: string | null;
+	org_id: string | null;
+	/** `<thing>.<verb>`, e.g. `report_template.update`, `auth.login`, `supabase.logout`. */
+	action: string;
+	outcome: AuditOutcome;
+	http_method: string | null;
+	route: string | null;
+	status_code: number | null;
+	target_type: string | null;
+	target_id: string | null;
+	dev_eui: string | null;
+	location_id: number | null;
+	/** `web`, `android`, `widget`, `api`. */
+	client: string | null;
+	ip: string | null;
+	user_agent: string | null;
+	details: Record<string, unknown> | null;
+	duration_ms: number | null;
+}
+
+/** One database row inserted, updated or deleted. */
+export interface AuditRowChangeDto {
+	id: number;
+	occurred_at: string;
+	tx_id: number;
+	request_id: string | null;
+	/** `api`, `sql-ops`, `sql`, or a service name. */
+	source: string;
+	actor_user_id: string | null;
+	actor_email: string | null;
+	/** Who ran a hand-written SQL session (`cw.actor`). */
+	actor_label: string | null;
+	reason: string | null;
+	db_role: string | null;
+	application_name: string | null;
+	table_name: string;
+	op: 'INSERT' | 'UPDATE' | 'DELETE';
+	row_key: Record<string, unknown> | null;
+	org_id: string | null;
+	dev_eui: string | null;
+	location_id: number | null;
+	template_id: number | null;
+	/** DELETE: the whole row; UPDATE: the changed columns. */
+	old_values: Record<string, unknown> | null;
+	/** INSERT: the whole row; UPDATE: the changed columns. */
+	new_values: Record<string, unknown> | null;
+	changed_columns: string[] | null;
+}
+
+export interface AuditCursor {
+	before_at: string;
+	before_id: number;
+}
+
+/** A page of results, newest first; `next` asks for the following page. */
+export interface AuditPageDto<T> {
+	items: T[];
+	next: AuditCursor | null;
+}
+
+export interface AuditRequestTrailDto {
+	events: AuditEventDto[];
+	row_changes: AuditRowChangeDto[];
+}
+
+interface AuditQueryBase {
+	from?: string;
+	to?: string;
+	org_id?: string;
+	dev_eui?: string;
+	location_id?: number;
+	request_id?: string;
+	actor_user_id?: string;
+	source?: string;
+	before_at?: string;
+	before_id?: number;
+	limit?: number;
+}
+
+export interface AuditEventsQuery extends AuditQueryBase {
+	actor_email?: string;
+	action?: string;
+	outcome?: AuditOutcome;
+	client?: string;
+	target_type?: string;
+	target_id?: string;
+	include_session_refresh?: boolean;
+}
+
+export interface AuditRowChangesQuery extends AuditQueryBase {
+	table_name?: string;
+	op?: 'INSERT' | 'UPDATE' | 'DELETE';
+	template_id?: number;
+	without_request?: boolean;
+}
