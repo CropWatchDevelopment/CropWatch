@@ -2,6 +2,7 @@ import { vi, type Mocked } from 'vitest';
 import { HttpAccountRepository } from '#lib/api/repositories/account.repository.ts';
 import { HttpAiRecommendationRepository } from '#lib/api/repositories/ai-recommendations.repository.ts';
 import { HttpAirNoteRepository } from '#lib/api/repositories/air-notes.repository.ts';
+import { HttpAuditRepository } from '#lib/api/repositories/audit.repository.ts';
 import { HttpBillingAdminRepository } from '#lib/api/repositories/billing-admin.repository.ts';
 import { HttpBillingRepository } from '#lib/api/repositories/billing.repository.ts';
 import { HttpCropRepository } from '#lib/api/repositories/crops.repository.ts';
@@ -27,6 +28,7 @@ const REPOSITORY_CLASSES: { [K in keyof AppServices]: { prototype: AppServices[K
 	account: HttpAccountRepository,
 	aiRecommendations: HttpAiRecommendationRepository,
 	airNotes: HttpAirNoteRepository,
+	audit: HttpAuditRepository,
 	billing: HttpBillingRepository,
 	billingAdmin: HttpBillingAdminRepository,
 	crops: HttpCropRepository,

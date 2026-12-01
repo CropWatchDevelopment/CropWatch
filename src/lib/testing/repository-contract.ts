@@ -17,6 +17,8 @@ export interface RepositoryContractCase {
 		body?: unknown;
 		/** `'none'`: the request must carry no Authorization header even with a session. */
 		auth?: 'session' | 'none';
+		/** The `Accept` header (default `application/json`); text responses ask for text. */
+		accept?: string;
 	};
 }
 
@@ -36,8 +38,15 @@ export const REPOSITORY_CONTRACT: RepositoryContractCase[] = [
 	{ repository: 'account', method: 'acceptLegalDocuments', args: [{ documents: ['terms'] }], expected: { method: 'POST', path: '/auth/legal-acceptance', body: { documents: ['terms'] } } },
 	{ repository: 'account', method: 'getWhatsNewStatus', args: [], expected: { method: 'GET', path: '/auth/whats-new' } },
 	{ repository: 'account', method: 'markWhatsNewSeen', args: [], expected: { method: 'POST', path: '/auth/whats-new/seen' } },
+	{ repository: 'account', method: 'logout', args: [], response: null, expected: { method: 'POST', path: '/auth/logout' } },
 	{ repository: 'account', method: 'getAccountRemovalChallenge', args: [], expected: { method: 'GET', path: '/account-removal/challenge', auth: 'none' } },
 	{ repository: 'account', method: 'requestAccountRemoval', args: [{ email: 'ada@example.com' }], expected: { method: 'POST', path: '/account-removal/request', body: { email: 'ada@example.com' }, auth: 'none' } },
+
+	// audit (staff)
+	{ repository: 'audit', method: 'searchEvents', args: [{ dev_eui: DEVICE, action: 'report_template.', before_id: 9 }], response: { items: [], next: null }, expected: { method: 'GET', path: `/admin/audit/events?dev_eui=${DEVICE}&action=report_template.&before_id=9` } },
+	{ repository: 'audit', method: 'searchRowChanges', args: [{ table_name: 'cw_report_template_alert_points', template_id: 6, without_request: true }], response: { items: [], next: null }, expected: { method: 'GET', path: '/admin/audit/row-changes?table_name=cw_report_template_alert_points&template_id=6&without_request=true' } },
+	{ repository: 'audit', method: 'getRequestTrail', args: ['11111111-1111-4111-8111-111111111111'], response: { events: [], row_changes: [] }, expected: { method: 'GET', path: '/admin/audit/requests/11111111-1111-4111-8111-111111111111' } },
+	{ repository: 'audit', method: 'exportEventsCsv', args: [{ org_id: ORG }], response: 'a,b', expected: { method: 'GET', path: `/admin/audit/events/export?org_id=${ORG}`, accept: 'text/plain, text/html, */*' } },
 
 	// line
 

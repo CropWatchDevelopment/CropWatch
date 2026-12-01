@@ -22,6 +22,8 @@ export interface ServerServicesOptions {
 	fetch: FetchFn;
 	/** Read on every request (the session token from `locals`). */
 	authToken: () => string | null | undefined;
+	/** Headers naming the person's browser for the API's audit log (see `audit-headers.ts`). */
+	clientHeaders?: () => Record<string, string>;
 	config?: PublicConfig;
 	serverConfig?: ServerConfig;
 }
@@ -30,6 +32,7 @@ export interface ServerServicesOptions {
 export function createServerServices({
 	fetch,
 	authToken,
+	clientHeaders,
 	config = readPublicConfig(),
 	serverConfig = readServerConfig()
 }: ServerServicesOptions): ServerServices {
@@ -38,7 +41,8 @@ export function createServerServices({
 		baseUrl: config.apiBaseUrl,
 		fetch,
 		authToken,
-		locale: getLocale
+		locale: getLocale,
+		clientHeaders
 	});
 
 	return {

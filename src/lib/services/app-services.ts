@@ -12,6 +12,10 @@ import {
 	type AirNoteRepository
 } from '#lib/api/repositories/air-notes.repository.ts';
 import {
+	HttpAuditRepository,
+	type AuditRepository
+} from '#lib/api/repositories/audit.repository.ts';
+import {
 	HttpBillingAdminRepository,
 	type BillingAdminRepository
 } from '#lib/api/repositories/billing-admin.repository.ts';
@@ -74,6 +78,8 @@ export interface AppServices {
 	account: AccountRepository;
 	aiRecommendations: AiRecommendationRepository;
 	airNotes: AirNoteRepository;
+	/** The audit log (staff only). */
+	audit: AuditRepository;
 	billing: BillingRepository;
 	billingAdmin: BillingAdminRepository;
 	crops: CropRepository;
@@ -100,6 +106,7 @@ export function createAppServices(http: HttpClient, endpoints: ApiEndpointConfig
 		account: new HttpAccountRepository(http),
 		aiRecommendations: new HttpAiRecommendationRepository(http),
 		airNotes: new HttpAirNoteRepository(http, endpoints),
+		audit: new HttpAuditRepository(http),
 		billing: new HttpBillingRepository(http),
 		billingAdmin: new HttpBillingAdminRepository(http),
 		crops: new HttpCropRepository(http),

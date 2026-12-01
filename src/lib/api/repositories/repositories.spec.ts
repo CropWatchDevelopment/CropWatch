@@ -39,7 +39,7 @@ describe('repository wire contract', () => {
 			expect(request.method).toBe(expected.method);
 			expect(request.path).toBe(expected.path);
 			expect(request.body).toEqual(expected.body);
-			expect(request.headers.get('accept')).toBe('application/json');
+			expect(request.headers.get('accept')).toBe(expected.accept ?? 'application/json');
 			expect(request.headers.get('authorization')).toBe(
 				expected.auth === 'none' ? null : 'Bearer jwt-token'
 			);

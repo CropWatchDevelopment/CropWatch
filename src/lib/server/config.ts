@@ -38,6 +38,12 @@ export interface ServerConfig {
 	libellus: LibellusConfig;
 	/** Company (organization) sign-up is offered only when `ORGS_ENABLED=true`. */
 	orgsEnabled: boolean;
+	/**
+	 * Shared secret (`PRIVATE_CW_FORWARD_KEY`, trimmed; `''` when unset). Sent to
+	 * the API with the browser's address so its audit log records the person's
+	 * address, not this server's.
+	 */
+	auditForwardKey: string;
 }
 
 /** Build-time (`static`) values from `src/env.ts`; injectable so tests never depend on a real .env. */
@@ -99,6 +105,7 @@ export function readServerConfig(
 			baseUrl: trimmed(env.PRIVATE_LIBELLUS_BASE_URL),
 			apiToken: trimmed(env.PRIVATE_LIBELLUS_API_TOKEN)
 		},
-		orgsEnabled: env.ORGS_ENABLED === 'true'
+		orgsEnabled: env.ORGS_ENABLED === 'true',
+		auditForwardKey: trimmed(env.PRIVATE_CW_FORWARD_KEY)
 	};
 }

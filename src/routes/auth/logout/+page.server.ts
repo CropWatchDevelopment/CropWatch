@@ -16,8 +16,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 export const actions: Actions = {
 	default: async ({ cookies, locals, url }) => {
 		// End the session in Supabase Auth too, so its refresh token stops working.
+		// Through the API, which records the sign-out in the audit log; directly
+		// with Supabase Auth if the API cannot (an older API, or it is down).
 		if (locals.jwtString) {
-			await locals.services.supabaseAuth.signOut(locals.jwtString);
+			try {
+				await locals.services.account.logout();
+			} catch {
+				await locals.services.supabaseAuth.signOut(locals.jwtString);
+			}
 		}
 
 		// Every cookie goes except the language choice, a preference and not session state.

@@ -2,6 +2,7 @@ import { sequence, type Handle, type HandleServerError } from '@sveltejs/kit/hoo
 import { readPublicConfig } from '#lib/config/public.ts';
 import { readServerConfig } from '#lib/server/config.ts';
 import { createServerServices } from '#lib/server/services.ts';
+import { forwardedClientHeaders } from '#lib/server/audit-headers.ts';
 import { decodeJwtPayload } from '#lib/server/auth/jwt.ts';
 import {
 	REFRESH_COOKIE,
@@ -31,6 +32,7 @@ export const originalHandle: Handle = async ({ event, resolve }) => {
 	event.locals.services = createServerServices({
 		fetch: event.fetch,
 		authToken: () => event.locals.jwtString,
+		clientHeaders: () => forwardedClientHeaders(event, event.locals.config.server.auditForwardKey),
 		config: event.locals.config.public,
 		serverConfig: event.locals.config.server
 	});

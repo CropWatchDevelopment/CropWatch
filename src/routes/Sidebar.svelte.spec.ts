@@ -152,12 +152,11 @@ describe('Sidebar navigation', () => {
 		render({ session: session(' Ops@CropWatch.io ') });
 
 		await expect
-			.poll(() => navLinks().at(-1))
-			.toEqual({
-				label: m.nav_admin(),
-				href: '/admin/billing',
-				current: true
-			});
+			.poll(() => navLinks().slice(-2))
+			.toEqual([
+				{ label: m.nav_admin(), href: '/admin/billing', current: true },
+				{ label: m.nav_admin_audit(), href: '/admin/audit', current: false }
+			]);
 		expect(groupLabels()).toContain(m.nav_group_admin());
 	});
 
@@ -166,6 +165,7 @@ describe('Sidebar navigation', () => {
 
 		await expect.poll(() => navLinks().length).toBe(6);
 		expect(navLinks().map((link) => link.href)).not.toContain('/admin/billing');
+		expect(navLinks().map((link) => link.href)).not.toContain('/admin/audit');
 	});
 
 	it('keeps the docked navigation open when a link is chosen', async () => {

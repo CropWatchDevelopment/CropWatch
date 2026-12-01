@@ -56,9 +56,26 @@ describe('logout load (GET)', () => {
 });
 
 describe('logout action (POST)', () => {
-	it('ends the Supabase session, clears every cookie but the language, and goes to login', async () => {
+	it('ends the session through the API (which records it) and clears the cookies', async () => {
 		const cookies = cookieJar();
 		const locals = testLocals();
+		locals.services.account.logout.mockResolvedValue(undefined);
+
+		await redirectOf(() =>
+			actions.default(
+				testEvent<ActionEvent>({ url: 'http://localhost/auth/logout', locals, cookies })
+			)
+		);
+
+		expect(locals.services.account.logout).toHaveBeenCalledTimes(1);
+		expect(locals.services.supabaseAuth.signOut).not.toHaveBeenCalled();
+		expect(cookies.delete).toHaveBeenCalledWith('jwt', { path: '/' });
+	});
+
+	it('falls back to Supabase Auth when the API cannot sign out, then goes to login', async () => {
+		const cookies = cookieJar();
+		const locals = testLocals();
+		locals.services.account.logout.mockRejectedValue(new Error('404'));
 		locals.services.supabaseAuth.signOut.mockResolvedValue(undefined);
 
 		const redirect = await redirectOf(() =>
