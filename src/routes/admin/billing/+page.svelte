@@ -39,14 +39,9 @@
 
 	const columns: CwColumnDef<CustomerRow>[] = [
 		{ key: 'customerLabel', header: m.admin_billing_col_customer(), sortable: true },
-		{ key: 'deviceCount', header: m.admin_billing_col_devices(), sortable: true, align: 'right' },
-		{
-			key: 'licensedDeviceCount',
-			header: m.admin_billing_col_licensed(),
-			sortable: true,
-			align: 'right'
-		},
-		{ key: 'seatsLabel', header: m.admin_billing_col_seats(), align: 'right' },
+		{ key: 'deviceCount', header: m.admin_billing_col_devices(), sortable: true },
+		{ key: 'licensedDeviceCount', header: m.admin_billing_col_licensed(), sortable: true },
+		{ key: 'seatsLabel', header: m.admin_billing_col_seats() },
 		{ key: 'modeLabel', header: m.admin_billing_col_mode(), sortable: true },
 		{ key: 'deviceSubLabel', header: m.admin_billing_col_device_subscription(), hideBelow: 'lg' },
 		{ key: 'reportingLabel', header: m.admin_billing_col_reporting(), sortable: true }

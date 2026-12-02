@@ -9,9 +9,9 @@ import DeleteRuleTemplateDialog from './DeleteRuleTemplateDialog.svelte';
 let services: MockServices;
 let view: ReturnType<typeof renderWithServices> | null = null;
 
-function render(onDeleted?: (templateId: number) => void | Promise<void>) {
+function render(onDeleted?: (templateId: number) => void | Promise<void>, onClosed?: () => void) {
 	view = renderWithServices(DeleteRuleTemplateDialog, {
-		props: { templateId: 7, ruleName: 'Cold room', onDeleted },
+		props: { templateId: 7, ruleName: 'Cold room', onDeleted, onClosed },
 		services,
 		app: { accessToken: 'jwt-token' }
 	});
@@ -19,7 +19,6 @@ function render(onDeleted?: (templateId: number) => void | Promise<void>) {
 }
 
 const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
-const openButton = () => button('rule-delete-7-open-button');
 const cancelButton = () => button('rule-delete-7-cancel-button');
 const deleteButton = () => button('rule-delete-7-delete-button');
 const dialog = () => view!.target.querySelector('dialog') as HTMLDialogElement;
@@ -55,7 +54,6 @@ describe('DeleteRuleTemplateDialog: a rule other rules start or pause', () => {
 		);
 		const onDeleted = vi.fn();
 		render(onDeleted);
-		click(openButton());
 		expect(dependentsList()).toBeNull();
 		expect(deleteButton().textContent?.trim()).toBe(m.action_delete());
 
@@ -82,7 +80,6 @@ describe('DeleteRuleTemplateDialog: a rule other rules start or pause', () => {
 			.mockResolvedValueOnce({ id: 7 });
 		const onDeleted = vi.fn();
 		render(onDeleted);
-		click(openButton());
 		click(deleteButton());
 		await vi.waitFor(() => expect(dependentsList()).not.toBeNull());
 
@@ -94,21 +91,19 @@ describe('DeleteRuleTemplateDialog: a rule other rules start or pause', () => {
 		expect(view!.toasts()[0]).toMatchObject({ tone: 'success' });
 	});
 
-	it('forgets the list when the dialog is opened again', async () => {
+	it('reports the close when cancelled after the list appeared', async () => {
 		services.rules.deleteRuleTemplate.mockRejectedValueOnce(
 			refusal([{ id: 3, name: 'Night switch' }])
 		);
-		render();
-		click(openButton());
+		const onClosed = vi.fn();
+		render(undefined, onClosed);
 		click(deleteButton());
 		await vi.waitFor(() => expect(dependentsList()).not.toBeNull());
 
 		click(cancelButton());
-		click(openButton());
 
-		// A fresh question: the first delete is not forced.
-		expect(dependentsList()).toBeNull();
-		expect(deleteButton().textContent?.trim()).toBe(m.action_delete());
+		expect(onClosed).toHaveBeenCalledTimes(1);
+		expect(services.rules.deleteRuleTemplate).toHaveBeenCalledTimes(1);
 	});
 
 	it('reports a refusal of the confirmed delete as a failure', async () => {
@@ -116,7 +111,6 @@ describe('DeleteRuleTemplateDialog: a rule other rules start or pause', () => {
 			.mockRejectedValueOnce(refusal([{ id: 3, name: 'Night switch' }]))
 			.mockRejectedValueOnce(refusal([{ id: 3, name: 'Night switch' }]));
 		render();
-		click(openButton());
 		click(deleteButton());
 		await vi.waitFor(() => expect(dependentsList()).not.toBeNull());
 
@@ -133,7 +127,6 @@ describe('DeleteRuleTemplateDialog: a rule other rules start or pause', () => {
 	it('treats a conflict without a list like any other failure', async () => {
 		services.rules.deleteRuleTemplate.mockRejectedValueOnce(refusal(undefined));
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
@@ -141,26 +134,11 @@ describe('DeleteRuleTemplateDialog: a rule other rules start or pause', () => {
 		expect(view!.toasts()[0].tone).toBe('danger');
 		expect(dependentsList()).toBeNull();
 	});
-
-	it('wraps its text inside the table cell it lives in', () => {
-		render();
-		view!.target.style.whiteSpace = 'nowrap';
-		click(openButton());
-
-		const question = dialog().querySelector<HTMLElement>('.rules-new-delete-dialog__text')!;
-		expect(getComputedStyle(question).whiteSpace).toBe('normal');
-	});
 });
 
 describe('DeleteRuleTemplateDialog', () => {
-	it('asks for confirmation before deleting anything', () => {
+	it('opens as it mounts and asks for confirmation before deleting anything', () => {
 		render();
-		expect(dialog().open).toBe(false);
-		expect(openButton().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
-			m.action_delete()
-		);
-
-		click(openButton());
 
 		expect(dialog().open).toBe(true);
 		expect(dialog().textContent).toContain(m.rules_new_delete_template());
@@ -168,21 +146,33 @@ describe('DeleteRuleTemplateDialog', () => {
 		expect(services.rules.deleteRuleTemplate).not.toHaveBeenCalled();
 	});
 
-	it('closes without deleting when cancelled', () => {
-		render();
-		click(openButton());
+	it('closes without deleting when cancelled, and says so', () => {
+		const onClosed = vi.fn();
+		render(undefined, onClosed);
 
 		click(cancelButton());
 
 		expect(dialog().open).toBe(false);
+		expect(onClosed).toHaveBeenCalledTimes(1);
 		expect(services.rules.deleteRuleTemplate).not.toHaveBeenCalled();
+	});
+
+	it('says it closed when dismissed with Escape', () => {
+		const onClosed = vi.fn();
+		render(undefined, onClosed);
+
+		dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		flushSync();
+
+		expect(dialog().open).toBe(false);
+		expect(onClosed).toHaveBeenCalledTimes(1);
 	});
 
 	it('deletes the template, closes, reports it to the parent and confirms with a toast', async () => {
 		services.rules.deleteRuleTemplate.mockResolvedValue({ id: 7 });
 		const onDeleted = vi.fn();
-		render(onDeleted);
-		click(openButton());
+		const onClosed = vi.fn();
+		render(onDeleted, onClosed);
 
 		click(deleteButton());
 
@@ -196,12 +186,12 @@ describe('DeleteRuleTemplateDialog', () => {
 			dismissible: true
 		});
 		expect(dialog().open).toBe(false);
+		expect(onClosed).toHaveBeenCalledTimes(1);
 	});
 
 	it('works without an onDeleted callback', async () => {
 		services.rules.deleteRuleTemplate.mockResolvedValue({ id: 7 });
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
@@ -213,7 +203,6 @@ describe('DeleteRuleTemplateDialog', () => {
 		let finishParent!: () => void;
 		const onDeleted = vi.fn(() => new Promise<void>((resolve) => (finishParent = resolve)));
 		render(onDeleted);
-		click(openButton());
 
 		click(deleteButton());
 		await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
@@ -228,7 +217,6 @@ describe('DeleteRuleTemplateDialog', () => {
 	it('ignores a second activation that lands before the button is disabled', async () => {
 		services.rules.deleteRuleTemplate.mockResolvedValue({ id: 7 });
 		render();
-		click(openButton());
 
 		// Both clicks run before the disabled state is rendered.
 		deleteButton().click();
@@ -245,25 +233,23 @@ describe('DeleteRuleTemplateDialog', () => {
 			new Promise((resolve) => (finishDelete = resolve))
 		);
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
 		expect(deleteButton().disabled).toBe(true);
 		expect(deleteButton().getAttribute('aria-busy')).toBe('true');
 		expect(cancelButton().disabled).toBe(true);
-		expect(openButton().disabled).toBe(true);
 
 		finishDelete({ id: 7 });
-		await vi.waitFor(() => expect(openButton().disabled).toBe(false));
+		await vi.waitFor(() => expect(cancelButton().disabled).toBe(false));
 		expect(services.rules.deleteRuleTemplate).toHaveBeenCalledTimes(1);
 	});
 
 	it("shows the API's message and keeps the dialog open when the delete fails", async () => {
 		services.rules.deleteRuleTemplate.mockRejectedValue({ message: 'Template is in use' });
 		const onDeleted = vi.fn();
-		render(onDeleted);
-		click(openButton());
+		const onClosed = vi.fn();
+		render(onDeleted, onClosed);
 
 		click(deleteButton());
 
@@ -275,6 +261,7 @@ describe('DeleteRuleTemplateDialog', () => {
 			dismissible: true
 		});
 		expect(onDeleted).not.toHaveBeenCalled();
+		expect(onClosed).not.toHaveBeenCalled();
 		expect(dialog().open).toBe(true);
 		expect(deleteButton().disabled).toBe(false);
 	});
@@ -282,7 +269,6 @@ describe('DeleteRuleTemplateDialog', () => {
 	it('falls back to the generic message when the failure has none', async () => {
 		services.rules.deleteRuleTemplate.mockRejectedValue({});
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
@@ -301,7 +287,6 @@ describe('DeleteRuleTemplateDialog', () => {
 	])('shows the generic message for %s', async (_label, failure) => {
 		services.rules.deleteRuleTemplate.mockRejectedValue(failure);
 		render();
-		click(openButton());
 
 		click(deleteButton());
 

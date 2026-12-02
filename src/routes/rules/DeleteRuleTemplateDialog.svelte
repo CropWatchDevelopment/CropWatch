@@ -2,28 +2,35 @@
 	import { apiErrorMessage } from '#lib/api/api-error.ts';
 	import { AppNotice } from '#lib/components/layout/index.ts';
 	import type { RuleRefDto } from '#lib/rules/rule-template.types.ts';
-	import Icon from '#lib/components/Icon.svelte';
 	import { getServices } from '#lib/services/context.ts';
 	import { CwButton, CwDialog, useCwToast } from '@cropwatchdevelopment/cwui';
 	import { m } from '#lib/paraglide/messages.js';
-	import TRASH_ICON from '#lib/images/icons/trash.svg';
 	import { readRuleDependents } from './rule-dependents.ts';
 
 	interface Props {
 		templateId: number;
 		ruleName: string;
 		onDeleted?: (templateId: number) => void | Promise<void>;
+		/** The dialog has closed: cancelled, dismissed, or the rule is gone. */
+		onClosed?: () => void;
 	}
 
-	let { templateId, ruleName, onDeleted }: Props = $props();
+	// Opens as it mounts: the page mounts it when Delete is picked in a row's menu
+	// and unmounts it on `onClosed`, so every question starts fresh.
+	let { templateId, ruleName, onDeleted, onClosed }: Props = $props();
 
 	const toast = useCwToast();
 	const { rules } = getServices();
-	let open = $state(false);
+	let open = $state(true);
 	let deleting = $state(false);
 	// Rules that start or pause this one. The API refuses the first delete and
 	// lists them; the second click ("Delete anyway") is the confirmation.
 	let dependents = $state<RuleRefDto[]>([]);
+
+	function closeDialog() {
+		open = false;
+		onClosed?.();
+	}
 
 	async function handleDelete() {
 		if (deleting) return;
@@ -32,7 +39,6 @@
 		try {
 			await rules.deleteRuleTemplate(templateId, { force: dependents.length > 0 });
 			open = false;
-			dependents = [];
 			await onDeleted?.(templateId);
 			toast.add({
 				tone: 'success',
@@ -40,6 +46,7 @@
 				duration: 4000,
 				dismissible: true
 			});
+			onClosed?.();
 		} catch (error) {
 			const blocking = readRuleDependents(error);
 			if (blocking.length > 0 && dependents.length === 0) {
@@ -59,20 +66,7 @@
 	}
 </script>
 
-<CwButton
-	id={`rule-delete-${templateId}-open-button`}
-	variant="danger"
-	size="sm"
-	disabled={deleting}
-	onclick={() => {
-		dependents = [];
-		open = true;
-	}}
->
-	<Icon src={TRASH_ICON} alt={m.action_delete()} />
-</CwButton>
-
-<CwDialog bind:open title={m.rules_new_delete_template()}>
+<CwDialog bind:open title={m.rules_new_delete_template()} onclose={onClosed}>
 	<p class="rules-new-delete-dialog__text">{m.rules_delete_confirmation({ name: ruleName })}</p>
 
 	{#if dependents.length > 0}
@@ -95,7 +89,7 @@
 				variant="secondary"
 				size="md"
 				disabled={deleting}
-				onclick={() => (open = false)}
+				onclick={closeDialog}
 			>
 				{m.action_cancel()}
 			</CwButton>
@@ -114,12 +108,9 @@
 </CwDialog>
 
 <style>
-	/* The dialog is rendered inside the table's actions cell, which does not wrap its text. */
 	.rules-new-delete-dialog__text,
 	.rules-new-delete-dialog__list {
 		margin: 0;
-		white-space: normal;
-		text-align: start;
 	}
 
 	.rules-new-delete-dialog__list {

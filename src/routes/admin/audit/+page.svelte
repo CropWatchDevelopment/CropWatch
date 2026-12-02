@@ -3,16 +3,9 @@
 	import { page } from '$app/state';
 	import { AppActionRow, AppFormStack, AppNotice, AppPage } from '#lib/components/layout/index.ts';
 	import { cwDropdownLabels } from '#lib/i18n/cwuiLabels.ts';
-	import { formatDateTime } from '#lib/i18n/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import {
-		CwButton,
-		CwCard,
-		CwCheckbox,
-		CwChip,
-		CwDropdown,
-		CwInput
-	} from '@cropwatchdevelopment/cwui';
+	import { CwButton, CwCard, CwCheckbox, CwDropdown, CwInput } from '@cropwatchdevelopment/cwui';
+	import AuditEventTable from './AuditEventTable.svelte';
 	import AuditTabs from './AuditTabs.svelte';
 	import { olderPageSearch } from './audit-filters';
 	import type { PageProps } from './$types';
@@ -25,14 +18,6 @@
 			: null
 	);
 
-	const DATE_TIME: Intl.DateTimeFormatOptions = {
-		year: 'numeric',
-		month: '2-digit',
-		day: '2-digit',
-		hour: '2-digit',
-		minute: '2-digit',
-		second: '2-digit'
-	};
 	const outcomeOptions = [
 		{ label: m.admin_audit_any(), value: '' },
 		{ label: m.admin_audit_outcome_success(), value: 'success' },
@@ -43,11 +28,6 @@
 		{ label: m.admin_audit_any(), value: '' },
 		...['web', 'android', 'widget', 'api'].map((value) => ({ label: value, value }))
 	];
-	const OUTCOME = {
-		success: { tone: 'success', label: m.admin_audit_outcome_success() },
-		denied: { tone: 'warning', label: m.admin_audit_outcome_denied() },
-		failed: { tone: 'danger', label: m.admin_audit_outcome_failed() }
-	} as const;
 
 	const exportHref = $derived(`${resolve('/admin/audit/export')}${page.url.search}`);
 </script>
@@ -139,64 +119,7 @@
 		<AppNotice tone="neutral"><p>{m.admin_audit_empty()}</p></AppNotice>
 	{:else}
 		<CwCard>
-			<div class="overflow-x-auto">
-				<table class="audit-table">
-					<thead>
-						<tr>
-							<th>{m.admin_audit_col_time()}</th>
-							<th>{m.admin_audit_col_actor()}</th>
-							<th>{m.admin_audit_col_action()}</th>
-							<th>{m.admin_audit_col_outcome()}</th>
-							<th>{m.admin_audit_col_target()}</th>
-							<th>{m.admin_audit_col_client()}</th>
-							<th><span class="sr-only">{m.admin_audit_details()}</span></th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each data.events as event (event.id)}
-							<tr>
-								<td class="whitespace-nowrap">{formatDateTime(event.occurred_at, DATE_TIME)}</td>
-								<td>
-									{event.actor_email ?? m.admin_audit_unknown_actor()}
-									<span class="audit-muted">{event.actor_type}</span>
-								</td>
-								<td><code>{event.action}</code></td>
-								<td>
-									<CwChip
-										size="sm"
-										tone={OUTCOME[event.outcome].tone}
-										label={OUTCOME[event.outcome].label}
-									/>
-								</td>
-								<td>
-									{#if event.target_type}
-										{event.target_type}{event.target_id ? ` ${event.target_id}` : ''}
-									{/if}
-									{#if event.dev_eui && event.dev_eui !== event.target_id}
-										<span class="audit-muted">{event.dev_eui}</span>
-									{/if}
-								</td>
-								<td>
-									{event.client ?? ''}
-									<span class="audit-muted">{event.ip ?? ''}</span>
-								</td>
-								<td>
-									{#if event.request_id}
-										<a
-											class="audit-link"
-											href={resolve('/admin/audit/requests/[requestId]', {
-												requestId: event.request_id
-											})}
-										>
-											{m.admin_audit_details()}
-										</a>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
+			<AuditEventTable events={data.events} />
 		</CwCard>
 
 		{#if olderHref}
@@ -209,28 +132,6 @@
 </AppPage>
 
 <style>
-	.audit-table {
-		width: 100%;
-		border-collapse: collapse;
-		font-size: 0.875rem;
-	}
-	.audit-table th,
-	.audit-table td {
-		padding: 0.5rem 0.75rem;
-		border-bottom: 1px solid var(--cw-border-default);
-		text-align: left;
-		vertical-align: top;
-	}
-	.audit-table th {
-		color: var(--cw-text-secondary);
-		font-weight: 600;
-		white-space: nowrap;
-	}
-	.audit-muted {
-		display: block;
-		color: var(--cw-text-secondary);
-		font-size: 0.75rem;
-	}
 	.audit-link {
 		color: var(--cw-primary-500, var(--cw-text-primary));
 		text-decoration: underline;

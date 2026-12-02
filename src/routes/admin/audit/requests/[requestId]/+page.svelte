@@ -5,8 +5,9 @@
 	import { formatDateTime } from '#lib/i18n/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { CwButton, CwCard } from '@cropwatchdevelopment/cwui';
-	import RowChangeList from '../../RowChangeList.svelte';
-	import { formatAuditValue, summarizeRowChanges } from '../../audit-format';
+	import AuditChangeTable from '../../AuditChangeTable.svelte';
+	import AuditOperationChip from '../../AuditOperationChip.svelte';
+	import { eventOperation, formatAuditValue, summarizeRowChanges } from '../../audit-format';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -42,11 +43,13 @@
 					<dl class="audit-facts">
 						<dt>{m.admin_audit_col_time()}</dt>
 						<dd>{formatDateTime(event.occurred_at, DATE_TIME)}</dd>
-						<dt>{m.admin_audit_col_actor()}</dt>
+						<dt>{m.admin_audit_col_operation()}</dt>
+						<dd><AuditOperationChip operation={eventOperation(event)} /></dd>
+						<dt>{m.admin_audit_col_user()}</dt>
 						<dd>{event.actor_email ?? m.admin_audit_unknown_actor()} ({event.actor_type})</dd>
 						<dt>{m.admin_audit_col_action()}</dt>
 						<dd><code>{event.action}</code> — {event.outcome} ({event.status_code ?? '—'})</dd>
-						<dt>{m.admin_audit_col_target()}</dt>
+						<dt>{m.admin_audit_col_item()}</dt>
 						<dd>
 							{[event.target_type, event.target_id, event.dev_eui].filter(Boolean).join(' · ') ||
 								'—'}
@@ -83,9 +86,7 @@
 
 		{#if data.trail.row_changes.length > 0}
 			<CwCard title={m.admin_audit_request_changes()} elevated>
-				<div class="p-4">
-					<RowChangeList changes={data.trail.row_changes} linkRequests={false} />
-				</div>
+				<AuditChangeTable changes={data.trail.row_changes} showRequest={false} />
 			</CwCard>
 		{/if}
 	{/if}
