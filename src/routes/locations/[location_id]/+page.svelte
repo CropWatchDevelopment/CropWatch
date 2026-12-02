@@ -600,7 +600,6 @@
 			{loading}
 			filters={healthFilter === 'all' ? {} : { health: [healthFilter] }}
 			rowKey="dev_eui"
-			columnAlign="left"
 			searchable
 			pageSize={10}
 			rowActionsHeader={m.common_actions()}

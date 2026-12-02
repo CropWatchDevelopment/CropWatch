@@ -1,23 +1,30 @@
 <script lang="ts">
 	import { apiErrorMessage } from '#lib/api/api-error.ts';
-	import Icon from '#lib/components/Icon.svelte';
 	import { getServices } from '#lib/services/context.ts';
 	import { CwButton, CwDialog, useCwToast } from '@cropwatchdevelopment/cwui';
 	import { m } from '#lib/paraglide/messages.js';
-	import TRASH_ICON from '#lib/images/icons/trash.svg';
 
 	interface Props {
 		templateId: number;
 		reportName: string;
 		onDeleted?: (templateId: number) => void | Promise<void>;
+		/** The dialog has closed: cancelled, dismissed, or the report is gone. */
+		onClosed?: () => void;
 	}
 
-	let { templateId, reportName, onDeleted }: Props = $props();
+	// Opens as it mounts: the page mounts it when Delete is picked in a row's menu
+	// and unmounts it on `onClosed`.
+	let { templateId, reportName, onDeleted, onClosed }: Props = $props();
 
 	const toast = useCwToast();
 	const { reports } = getServices();
-	let open = $state(false);
+	let open = $state(true);
 	let deleting = $state(false);
+
+	function closeDialog() {
+		open = false;
+		onClosed?.();
+	}
 
 	async function handleDelete() {
 		if (deleting) return;
@@ -33,6 +40,7 @@
 				duration: 4000,
 				dismissible: true
 			});
+			onClosed?.();
 		} catch (error) {
 			toast.add({
 				tone: 'danger',
@@ -46,17 +54,7 @@
 	}
 </script>
 
-<CwButton
-	id={`report-delete-${templateId}-open-button`}
-	variant="danger"
-	size="sm"
-	disabled={deleting}
-	onclick={() => (open = true)}
->
-	<Icon src={TRASH_ICON} alt={m.action_delete()} />
-</CwButton>
-
-<CwDialog bind:open title={m.reports_new_delete_template()}>
+<CwDialog bind:open title={m.reports_new_delete_template()} onclose={onClosed}>
 	<p>{m.reports_new_delete_confirmation({ name: reportName })}</p>
 
 	{#snippet actions()}
@@ -66,7 +64,7 @@
 				variant="secondary"
 				size="md"
 				disabled={deleting}
-				onclick={() => (open = false)}
+				onclick={closeDialog}
 			>
 				{m.action_cancel()}
 			</CwButton>

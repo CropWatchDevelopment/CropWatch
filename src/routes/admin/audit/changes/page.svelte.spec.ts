@@ -36,7 +36,7 @@ function render(data: Record<string, unknown>) {
 }
 
 describe('/admin/audit/changes page', () => {
-	it('shows each change with its old and new values', () => {
+	it('shows each change in the audit table with its old and new values', () => {
 		render({
 			changes: [
 				auditRowChange(),
@@ -63,17 +63,20 @@ describe('/admin/audit/changes page', () => {
 			next: { before_at: '2026-11-23T00:00:00Z', before_id: 3 }
 		});
 
-		const items = [...document.querySelectorAll('li.row-change')];
-		expect(items).toHaveLength(3);
-		expect(items[0].textContent).toContain(m.admin_audit_op_delete());
-		expect(items[0].textContent).toContain('警戒温度');
-		expect(items[1].textContent).toContain('第１冷却槽（細田ブランチング）');
-		expect(items[1].querySelector('.row-change__after')?.textContent?.trim()).toBe('第１冷却槽');
-		expect(items[2].textContent?.replace(/\s+/g, ' ')).toContain('kevin · sql-ops · fix.sql');
-		expect(items[2].querySelector('a')).toBeNull();
-		expect(items[0].querySelector('a')?.getAttribute('href')).toBe(
+		const rows = [...document.querySelectorAll('tr.audit-change')];
+		expect(rows).toHaveLength(3);
+		expect(rows[0].textContent).toContain(m.admin_audit_op_delete());
+		expect(rows[0].querySelector('del')?.textContent).toBe('8');
+		expect(rows[0].textContent).toContain('警戒温度');
+		expect(rows[1].querySelector('del')?.textContent).toBe('第１冷却槽（細田ブランチング）');
+		expect(rows[1].querySelector('ins')?.textContent).toBe('第１冷却槽');
+		expect(rows[2].textContent?.replace(/\s+/g, ' ')).toContain('kevin sql-ops · fix.sql');
+		expect(rows[2].querySelector('a')).toBeNull();
+		expect(rows[0].querySelector('a')?.getAttribute('href')).toBe(
 			'/admin/audit/requests/11111111-1111-4111-8111-111111111111'
 		);
+		// The change filter speaks CRUD too.
+		expect(document.body.textContent).not.toContain('Added');
 		expect(document.body.textContent).toContain(m.admin_audit_load_more());
 	});
 

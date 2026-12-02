@@ -375,6 +375,35 @@ describe('reports page', () => {
 		);
 	});
 
+	it('keeps Delete behind the row menu, which asks before deleting', async () => {
+		getTemplates().mockResolvedValue([template({ id: 1, name: 'Weekly cold room' })]);
+		render();
+		await vi.waitFor(() => expect(rows()).toHaveLength(1));
+
+		// No delete button on the row and no dialog until Delete is picked.
+		expect(document.getElementById('reports-row-1-more-delete')).toBeNull();
+		expect(document.getElementById('report-delete-1-delete-button')).toBeNull();
+		const more = document.getElementById('reports-row-1-more')!;
+		expect(more.getAttribute('aria-haspopup')).toBe('menu');
+
+		click(more);
+		const item = document.getElementById('reports-row-1-more-delete')!;
+		expect(item.getAttribute('role')).toBe('menuitem');
+		expect(item.textContent?.trim()).toBe(m.action_delete());
+		click(item);
+
+		expect(document.getElementById('reports-row-1-more-delete')).toBeNull();
+		expect(document.getElementById('report-delete-1-delete-button')?.closest('dialog')?.open).toBe(
+			true
+		);
+		expect(services.reports.deleteReportTemplate).not.toHaveBeenCalled();
+
+		click(document.getElementById('report-delete-1-cancel-button'));
+
+		expect(document.getElementById('report-delete-1-delete-button')).toBeNull();
+		expect(services.reports.deleteReportTemplate).not.toHaveBeenCalled();
+	});
+
 	it('drops a deleted template from the list even if the API still returns it', async () => {
 		getTemplates().mockResolvedValue([
 			template({ id: 1, name: 'Weekly cold room' }),
@@ -384,7 +413,8 @@ describe('reports page', () => {
 		render();
 		await vi.waitFor(() => expect(rows()).toHaveLength(2));
 
-		click(document.getElementById('report-delete-1-open-button'));
+		click(document.getElementById('reports-row-1-more'));
+		click(document.getElementById('reports-row-1-more-delete'));
 		click(document.getElementById('report-delete-1-delete-button'));
 
 		await vi.waitFor(() =>

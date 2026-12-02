@@ -5,8 +5,8 @@
 	import { cwDropdownLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { CwButton, CwCard, CwCheckbox, CwDropdown, CwInput } from '@cropwatchdevelopment/cwui';
+	import AuditChangeTable from '../AuditChangeTable.svelte';
 	import AuditTabs from '../AuditTabs.svelte';
-	import RowChangeList from '../RowChangeList.svelte';
 	import { olderPageSearch } from '../audit-filters';
 	import type { PageProps } from './$types';
 
@@ -20,7 +20,7 @@
 
 	const opOptions = [
 		{ label: m.admin_audit_any(), value: '' },
-		{ label: m.admin_audit_op_insert(), value: 'INSERT' },
+		{ label: m.admin_audit_op_create(), value: 'INSERT' },
 		{ label: m.admin_audit_op_update(), value: 'UPDATE' },
 		{ label: m.admin_audit_op_delete(), value: 'DELETE' }
 	];
@@ -105,7 +105,9 @@
 	{:else if data.changes.length === 0}
 		<AppNotice tone="neutral"><p>{m.admin_audit_empty()}</p></AppNotice>
 	{:else}
-		<RowChangeList changes={data.changes} />
+		<CwCard>
+			<AuditChangeTable changes={data.changes} />
+		</CwCard>
 		{#if olderHref}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved path plus this page's own query -->
 			<a class="audit-link self-start" href={olderHref}>

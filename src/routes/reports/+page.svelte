@@ -9,6 +9,7 @@
 	import ReportingUpsellNotice from './ReportingUpsellNotice.svelte';
 	import type { ReportTemplateDto } from '#lib/api/api.dtos.ts';
 	import {
+		CwActionMenu,
 		CwButton,
 		CwCard,
 		CwChip,
@@ -18,11 +19,13 @@
 		type CwTableResult
 	} from '@cropwatchdevelopment/cwui';
 	import { cwDataTableLabels } from '#lib/i18n/cwuiLabels.ts';
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getServices } from '#lib/services/context.ts';
 	import { sortByColumn } from '#lib/utils/sortByColumn.ts';
 	import ADD_ICON from '#lib/images/icons/add.svg';
 	import EDIT_ICON from '#lib/images/icons/edit.svg';
+	import TRASH_ICON from '#lib/images/icons/trash.svg';
 	import DeleteReportTemplateDialog from './DeleteReportTemplateDialog.svelte';
 	import ViewReportHistoryDialog from './ViewReportHistoryDialog.svelte';
 	import type { PageProps } from './$types';
@@ -51,6 +54,8 @@
 	let loading = $state(true);
 	let deletedTemplateIds = $state<number[]>([]);
 	let tableKey = $derived(deletedTemplateIds.join(','));
+	// Delete sits in each row's ⋮ menu, so it takes a deliberate second click.
+	let deleteTarget = $state<ReportTemplateRow | null>(null);
 	const { reports } = getServices();
 
 	async function loadData(query: CwTableQuery): Promise<CwTableResult<ReportTemplateRow>> {
@@ -207,10 +212,18 @@
 								.filter((assignment) => assignment.canManage)
 								.map((assignment) => assignment.devEui)}
 						/>
-						<DeleteReportTemplateDialog
-							templateId={row.id}
-							reportName={row.name}
-							onDeleted={handleDeleted}
+						<CwActionMenu
+							id={`reports-row-${row.id}-more`}
+							locale={getIntlLocale()}
+							items={[
+								{
+									id: 'delete',
+									label: m.action_delete(),
+									icon: TRASH_ICON,
+									tone: 'danger',
+									onSelect: () => (deleteTarget = row)
+								}
+							]}
 						/>
 					</div>
 				{/snippet}
@@ -227,6 +240,15 @@
 			</CwDataTable>
 		{/key}
 	</CwCard>
+
+	{#if deleteTarget}
+		<DeleteReportTemplateDialog
+			templateId={deleteTarget.id}
+			reportName={deleteTarget.name}
+			onDeleted={handleDeleted}
+			onClosed={() => (deleteTarget = null)}
+		/>
+	{/if}
 </AppPage>
 
 <style>

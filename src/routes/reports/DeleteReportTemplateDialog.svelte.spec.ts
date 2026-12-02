@@ -9,9 +9,9 @@ import DeleteReportTemplateDialog from './DeleteReportTemplateDialog.svelte';
 let services: MockServices;
 let view: ReturnType<typeof renderWithServices> | null = null;
 
-function render(onDeleted?: (templateId: number) => void | Promise<void>) {
+function render(onDeleted?: (templateId: number) => void | Promise<void>, onClosed?: () => void) {
 	view = renderWithServices(DeleteReportTemplateDialog, {
-		props: { templateId: 7, reportName: 'Weekly cold room', onDeleted },
+		props: { templateId: 7, reportName: 'Weekly cold room', onDeleted, onClosed },
 		services,
 		app: { accessToken: 'jwt-token' }
 	});
@@ -19,7 +19,6 @@ function render(onDeleted?: (templateId: number) => void | Promise<void>) {
 }
 
 const button = (id: string) => document.getElementById(id) as HTMLButtonElement;
-const openButton = () => button('report-delete-7-open-button');
 const cancelButton = () => button('report-delete-7-cancel-button');
 const deleteButton = () => button('report-delete-7-delete-button');
 const dialog = () => view!.target.querySelector('dialog') as HTMLDialogElement;
@@ -39,14 +38,8 @@ afterEach(() => {
 });
 
 describe('DeleteReportTemplateDialog', () => {
-	it('asks for confirmation before deleting anything', () => {
+	it('opens as it mounts and asks for confirmation before deleting anything', () => {
 		render();
-		expect(dialog().open).toBe(false);
-		expect(openButton().querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
-			m.action_delete()
-		);
-
-		click(openButton());
 
 		expect(dialog().open).toBe(true);
 		expect(dialog().textContent).toContain(m.reports_new_delete_template());
@@ -58,26 +51,39 @@ describe('DeleteReportTemplateDialog', () => {
 		expect(services.reports.deleteReportTemplate).not.toHaveBeenCalled();
 	});
 
-	it('closes without deleting when cancelled', () => {
-		render();
-		click(openButton());
+	it('closes without deleting when cancelled, and says so', () => {
+		const onClosed = vi.fn();
+		render(undefined, onClosed);
 
 		click(cancelButton());
 
 		expect(dialog().open).toBe(false);
+		expect(onClosed).toHaveBeenCalledTimes(1);
 		expect(services.reports.deleteReportTemplate).not.toHaveBeenCalled();
+	});
+
+	it('says it closed when dismissed with Escape', () => {
+		const onClosed = vi.fn();
+		render(undefined, onClosed);
+
+		dialog().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+		flushSync();
+
+		expect(dialog().open).toBe(false);
+		expect(onClosed).toHaveBeenCalledTimes(1);
 	});
 
 	it('deletes the template, closes, reports it to the parent and confirms with a toast', async () => {
 		services.reports.deleteReportTemplate.mockResolvedValue({ id: 7 });
 		const onDeleted = vi.fn();
-		render(onDeleted);
-		click(openButton());
+		const onClosed = vi.fn();
+		render(onDeleted, onClosed);
 
 		click(deleteButton());
 
 		await vi.waitFor(() => expect(view!.toasts()).toHaveLength(1));
 		expect(services.reports.deleteReportTemplate).toHaveBeenCalledWith(7);
+		expect(onClosed).toHaveBeenCalledTimes(1);
 		expect(onDeleted).toHaveBeenCalledWith(7);
 		expect(view!.toasts()[0]).toMatchObject({
 			tone: 'success',
@@ -91,7 +97,6 @@ describe('DeleteReportTemplateDialog', () => {
 	it('works without an onDeleted callback', async () => {
 		services.reports.deleteReportTemplate.mockResolvedValue({ id: 7 });
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
@@ -103,7 +108,6 @@ describe('DeleteReportTemplateDialog', () => {
 		let finishParent!: () => void;
 		const onDeleted = vi.fn(() => new Promise<void>((resolve) => (finishParent = resolve)));
 		render(onDeleted);
-		click(openButton());
 
 		click(deleteButton());
 		await vi.waitFor(() => expect(onDeleted).toHaveBeenCalled());
@@ -121,25 +125,23 @@ describe('DeleteReportTemplateDialog', () => {
 			new Promise((resolve) => (finishDelete = resolve))
 		);
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
 		expect(deleteButton().disabled).toBe(true);
 		expect(deleteButton().getAttribute('aria-busy')).toBe('true');
 		expect(cancelButton().disabled).toBe(true);
-		expect(openButton().disabled).toBe(true);
 
 		finishDelete({ id: 7 });
-		await vi.waitFor(() => expect(openButton().disabled).toBe(false));
+		await vi.waitFor(() => expect(cancelButton().disabled).toBe(false));
 		expect(services.reports.deleteReportTemplate).toHaveBeenCalledTimes(1);
 	});
 
 	it("shows the API's message and keeps the dialog open when the delete fails", async () => {
 		services.reports.deleteReportTemplate.mockRejectedValue({ message: 'Template is in use' });
 		const onDeleted = vi.fn();
-		render(onDeleted);
-		click(openButton());
+		const onClosed = vi.fn();
+		render(onDeleted, onClosed);
 
 		click(deleteButton());
 
@@ -151,6 +153,7 @@ describe('DeleteReportTemplateDialog', () => {
 			dismissible: true
 		});
 		expect(onDeleted).not.toHaveBeenCalled();
+		expect(onClosed).not.toHaveBeenCalled();
 		expect(dialog().open).toBe(true);
 		expect(deleteButton().disabled).toBe(false);
 	});
@@ -158,7 +161,6 @@ describe('DeleteReportTemplateDialog', () => {
 	it('falls back to the generic message when the failure has none', async () => {
 		services.reports.deleteReportTemplate.mockRejectedValue({});
 		render();
-		click(openButton());
 
 		click(deleteButton());
 
@@ -177,7 +179,6 @@ describe('DeleteReportTemplateDialog', () => {
 	])('shows the generic message for %s', async (_label, failure) => {
 		services.reports.deleteReportTemplate.mockRejectedValue(failure);
 		render();
-		click(openButton());
 
 		click(deleteButton());
 

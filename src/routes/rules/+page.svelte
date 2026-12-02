@@ -11,6 +11,7 @@
 	import { getServices } from '#lib/services/context.ts';
 	import { labelFor } from '#lib/sensor-labels/index.ts';
 	import {
+		CwActionMenu,
 		CwButton,
 		CwCard,
 		CwDataTable,
@@ -20,11 +21,13 @@
 		type CwTableResult
 	} from '@cropwatchdevelopment/cwui';
 	import { cwDataTableLabels } from '#lib/i18n/cwuiLabels.ts';
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { sortByColumn } from '#lib/utils/sortByColumn.ts';
 	import { SvelteMap } from 'svelte/reactivity';
 	import ADD_ICON from '#lib/images/icons/add.svg';
 	import EDIT_ICON from '#lib/images/icons/edit.svg';
+	import TRASH_ICON from '#lib/images/icons/trash.svg';
 	import DeleteRuleTemplateDialog from './DeleteRuleTemplateDialog.svelte';
 	import { actionTypeLabel } from './rule-action-types.ts';
 	import { describeSchedule } from './rule-schedule-text.ts';
@@ -49,7 +52,7 @@
 		{ key: 'statusLabel', header: m.rules_new_status(), sortable: true },
 		{ key: 'assignmentSummary', header: m.rules_new_assigned_devices() },
 		// { key: 'locationName', header: m.nav_locations(), sortable: true },
-		{ key: 'criteriaSummary', header: m.rules_conditions(), align: 'left' },
+		{ key: 'criteriaSummary', header: m.rules_conditions() },
 		{ key: 'actionSummary', header: m.rules_new_actions() },
 		// { key: 'triggeredCount', header: m.rules_new_triggered_devices(), sortable: true },
 		{ key: 'createdAtLabel', header: m.common_created(), sortable: true }
@@ -59,7 +62,7 @@
 	// The table shows its rows as cards below this width (its own breakpoint).
 	let tableWidth = $state(0);
 	// In a narrow table the date is the first column to go: with it, the row's
-	// buttons (start or pause, edit, history, delete) would need a sideways scroll.
+	// buttons (start or pause, edit, history, more) would need a sideways scroll.
 	const NARROW_TABLE_PX = 1040;
 	let visibleColumns = $derived(
 		tableWidth > 0 && tableWidth < NARROW_TABLE_PX
@@ -68,6 +71,8 @@
 	);
 	let deletedTemplateIds = $state<number[]>([]);
 	let tableKey = $derived(deletedTemplateIds.join(','));
+	// Delete sits in each row's ⋮ menu, so it takes a deliberate second click.
+	let deleteTarget = $state<RuleTemplateRow | null>(null);
 	// Rules started or paused from a row: shown at once, without reloading the
 	// table (which would lose the page and the sort). The next load replaces them.
 	const changedRules = new SvelteMap<number, RuleTemplateDto>();
@@ -248,10 +253,18 @@
 								<Icon src={EDIT_ICON} alt={m.action_edit()} />
 							</CwButton>
 							<ViewRuleAlertHistory templateId={row.id} ruleName={row.name} />
-							<DeleteRuleTemplateDialog
-								templateId={row.id}
-								ruleName={row.name}
-								onDeleted={handleDeleted}
+							<CwActionMenu
+								id={`rules-row-${row.id}-more`}
+								locale={getIntlLocale()}
+								items={[
+									{
+										id: 'delete',
+										label: m.action_delete(),
+										icon: TRASH_ICON,
+										tone: 'danger',
+										onSelect: () => (deleteTarget = row)
+									}
+								]}
 							/>
 						</div>
 					{/snippet}
@@ -269,6 +282,15 @@
 			{/key}
 		</div>
 	</CwCard>
+
+	{#if deleteTarget}
+		<DeleteRuleTemplateDialog
+			templateId={deleteTarget.id}
+			ruleName={deleteTarget.name}
+			onDeleted={handleDeleted}
+			onClosed={() => (deleteTarget = null)}
+		/>
+	{/if}
 </AppPage>
 
 <style>

@@ -31,7 +31,7 @@
 		{ key: 'location_name', header: m.common_location(), sortable: true },
 		{ key: 'rssi', header: m.gateways_rssi(), sortable: true },
 		{ key: 'snr', header: m.gateways_snr(), sortable: true },
-		{ key: 'signal', header: m.gateways_signal(), align: 'center' },
+		{ key: 'signal', header: m.gateways_signal() },
 		{ key: 'last_update', header: m.gateways_last_heard(), sortable: true }
 	];
 
