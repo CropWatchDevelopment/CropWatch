@@ -98,7 +98,12 @@ const health = () => ({
 	heroTitle: hero()?.querySelector('.hero__title')?.textContent,
 	percent: hero()?.querySelector('.hero__percent')?.textContent
 });
-const rangeSwitches = () => [...document.querySelectorAll<HTMLElement>('.range')];
+/** The two range switches (wide, then phone), found by their name. */
+const rangeSwitches = () => [
+	...document.querySelectorAll<HTMLElement>(
+		`[role="group"][aria-label="${m.overview_range_label()}"]`
+	)
+];
 const pressedRanges = () =>
 	rangeSwitches().map(
 		(group) => group.querySelector('[aria-pressed="true"]')?.textContent?.trim() ?? null
@@ -501,7 +506,7 @@ describe('overview page ranges', () => {
 		render(overview());
 
 		const phone = rangeSwitches()[1];
-		expect(phone.classList.contains('range--full')).toBe(true);
+		expect(phone.classList.contains('cw-segmented--fill')).toBe(true);
 		[...phone.querySelectorAll('button')][2].click();
 
 		expect(services.overview.getOverview).toHaveBeenCalledWith('30d');

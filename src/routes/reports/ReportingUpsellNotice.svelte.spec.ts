@@ -49,7 +49,7 @@ describe('ReportingUpsellNotice', () => {
 		render(entitlements());
 
 		expect(notice()?.classList.contains('app-notice--warning')).toBe(true);
-		expect(notice()?.querySelector('.app-notice__title')?.textContent).toBe(
+		expect(notice()?.querySelector('.cw-notice__title')?.textContent).toBe(
 			m.reports_upsell_title()
 		);
 		expect(notice()?.textContent).toContain(m.reports_upsell_body());

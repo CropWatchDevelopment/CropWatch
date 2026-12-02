@@ -299,7 +299,9 @@
 	.report-note-dialog :global(.cw-textarea__field) {
 		width: 100%;
 		height: 150px;
-		padding: 0.5rem;
+		/* The left inset stays CWUI's: room for the status bar. */
+		padding-block: 0.5rem;
+		padding-inline-end: 0.5rem;
 		font-size: 1rem;
 	}
 </style>

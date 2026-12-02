@@ -49,9 +49,17 @@ let view: ReturnType<typeof renderWithServices> | null = null;
 function render(data: OverviewDto, className?: string) {
 	view = renderWithServices(BreakdownCard, { props: { overview: data, class: className } });
 	const section = view.target.querySelector('section') as HTMLElement;
-	const tabs = [...section.querySelectorAll<HTMLButtonElement>('.tabs button')];
+	// The wide switch; the phone one (shown by the overview page's CSS) is the second.
+	const [tabGroup, phoneTabGroup] = [
+		...section.querySelectorAll<HTMLElement>(
+			`[role="group"][aria-label="${m.overview_breakdown_view_label()}"]`
+		)
+	];
+	const tabs = [...tabGroup.querySelectorAll<HTMLButtonElement>('button')];
 	return {
 		section,
+		tabGroup,
+		phoneTabGroup,
 		tabs,
 		show(index: number) {
 			tabs[index].click();
@@ -84,9 +92,6 @@ describe('BreakdownCard', () => {
 	it('starts on the online / offline split', () => {
 		const card = render(overview());
 
-		expect(card.section.querySelector('.tabs')?.getAttribute('aria-label')).toBe(
-			m.overview_breakdown_view_label()
-		);
 		expect(card.tabs.map((tab) => tab.textContent?.trim())).toEqual([
 			m.overview_breakdown_devices(),
 			m.overview_breakdown_alerts(),
@@ -285,7 +290,18 @@ describe('BreakdownCard', () => {
 	});
 
 	it('has a title, stacks its tabs on phones and takes a class', () => {
-		const { section } = render(overview(), 'ov-order-3');
+		const { section, tabGroup, phoneTabGroup } = render(overview(), 'ov-order-3');
+
+		// Wide screens get the compact switch, phones a full-width one.
+		expect(tabGroup.matches('.cw-segmented--md.ov-wide-only')).toBe(true);
+		expect(phoneTabGroup.matches('.cw-segmented--lg.cw-segmented--fill.ov-narrow-only')).toBe(true);
+		[...phoneTabGroup.querySelectorAll('button')][2].click();
+		flushSync();
+		expect(
+			[tabGroup, phoneTabGroup].map((group) =>
+				group.querySelector('[aria-pressed="true"]')?.textContent?.trim()
+			)
+		).toEqual([m.overview_breakdown_types(), m.overview_breakdown_types()]);
 
 		expect(section.querySelector('h2')?.textContent).toBe(m.overview_breakdown_title());
 		expect(section.classList.contains('section--stack-phone')).toBe(true);

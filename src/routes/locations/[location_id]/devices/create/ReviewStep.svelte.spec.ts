@@ -238,7 +238,7 @@ describe('ReviewStep', () => {
 		devices.setupDevice.mockReturnValue(new Promise(() => {}));
 		render(flow);
 
-		expect(document.querySelector('.app-notice__title')?.textContent).toBe(
+		expect(document.querySelector('.cw-notice__title')?.textContent).toBe(
 			m.device_setup_network_unavailable_title()
 		);
 		byId('device-setup-outcome-retry')?.click();

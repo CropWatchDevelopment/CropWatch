@@ -31,7 +31,7 @@ function render(value: SetupFailure) {
 }
 
 const notice = () => document.querySelector<HTMLElement>('.app-notice');
-const title = () => notice()?.querySelector('.app-notice__title')?.textContent ?? '';
+const title = () => notice()?.querySelector('.cw-notice__title')?.textContent ?? '';
 const actionButtons = () =>
 	[...document.querySelectorAll<HTMLButtonElement>('[id^="device-setup-outcome-"]')].map(
 		(button) => ({

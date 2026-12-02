@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { CwSegmentedControl } from '@cropwatchdevelopment/cwui';
 	import type { OverviewDto } from '#lib/api/api.dtos.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import OverviewSection from './OverviewSection.svelte';
@@ -13,12 +14,11 @@
 	let { overview, class: className = '' }: Props = $props();
 
 	type View = 'status' | 'alerts' | 'types';
-	const VIEWS: View[] = ['status', 'alerts', 'types'];
-	const viewLabel: Record<View, () => string> = {
-		status: m.overview_breakdown_devices,
-		alerts: m.overview_breakdown_alerts,
-		types: m.overview_breakdown_types
-	};
+	const VIEWS: { label: string; value: View }[] = [
+		{ label: m.overview_breakdown_devices(), value: 'status' },
+		{ label: m.overview_breakdown_alerts(), value: 'alerts' },
+		{ label: m.overview_breakdown_types(), value: 'types' }
+	];
 
 	let view = $state<View>('status');
 
@@ -117,18 +117,17 @@
 
 <OverviewSection title={m.overview_breakdown_title()} stackOnPhone class={className}>
 	{#snippet actions()}
-		<div class="tabs" role="group" aria-label={m.overview_breakdown_view_label()}>
-			{#each VIEWS as option (option)}
-				<button
-					type="button"
-					class="tabs__option"
-					aria-pressed={view === option}
-					onclick={() => (view = option)}
-				>
-					{viewLabel[option]()}
-				</button>
-			{/each}
-		</div>
+		<!-- Phones: three equal columns across the card (like the range switch). -->
+		{#each [false, true] as phone (phone)}
+			<CwSegmentedControl
+				class={phone ? 'ov-narrow-only' : 'ov-wide-only'}
+				label={m.overview_breakdown_view_label()}
+				size={phone ? 'lg' : 'md'}
+				fill={phone}
+				options={VIEWS}
+				bind:value={view}
+			/>
+		{/each}
 	{/snippet}
 
 	<div class="donut">
@@ -184,40 +183,6 @@
 </OverviewSection>
 
 <style>
-	.tabs {
-		display: flex;
-		gap: var(--cw-space-1);
-		padding: 3px;
-		border-radius: 0.625rem;
-		background: var(--cw-bg-muted);
-		border: 1px solid var(--cw-border-muted);
-	}
-
-	.tabs__option {
-		min-height: var(--cw-control-h-sm);
-		padding: 0 0.625rem;
-		border-radius: 0.4375rem;
-		font: inherit;
-		font-size: var(--cw-text-xs);
-		font-weight: var(--cw-font-medium);
-		cursor: pointer;
-		border: 1px solid transparent;
-		background: transparent;
-		color: var(--cw-text-secondary);
-	}
-
-	.tabs__option[aria-pressed='true'] {
-		border-color: var(--cw-button-primary-border);
-		background: var(--cw-button-primary-bg);
-		color: var(--cw-button-primary-text);
-		box-shadow: var(--cw-button-primary-shadow);
-	}
-
-	.tabs__option:focus-visible {
-		outline: var(--cw-focus-ring-width) solid var(--cw-focus-ring-color);
-		outline-offset: var(--cw-focus-ring-offset);
-	}
-
 	.donut {
 		display: flex;
 		flex-direction: column;
@@ -312,17 +277,6 @@
 	}
 
 	@container overview (width < 640px) {
-		.tabs {
-			display: grid;
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
-
-		.tabs__option {
-			min-height: 2.25rem;
-			padding: 0 var(--cw-space-2);
-			font-size: 0.8125rem;
-		}
-
 		.donut {
 			align-items: stretch;
 			gap: 0.875rem;

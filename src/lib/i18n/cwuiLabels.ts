@@ -33,6 +33,7 @@ import type {
 	CwCalendarScrollLabels,
 	CwDateTimeRangePickerLabels,
 	CwCopyLabels,
+	CwFieldStatusLabels,
 	CwStatCardLabels,
 	CwTimePickerLabels,
 	CwWindCompassLabels
@@ -251,6 +252,18 @@ export function cwCalendarScrollLabels(): CwCalendarScrollLabels {
 	};
 }
 
+/**
+ * The names of the status bar inside the left edge of every CWUI form control
+ * (screen readers read them; `statusValid` is also the tooltip of `valid`).
+ */
+export function cwFieldStatusLabels(): CwFieldStatusLabels {
+	return {
+		statusError: m.cwui_field_status_error(),
+		statusValid: m.cwui_field_status_valid(),
+		statusInfo: m.cwui_field_status_info()
+	};
+}
+
 export function cwDateTimeRangePickerLabels(): CwDateTimeRangePickerLabels {
 	return {
 		placeholder: m.cwui_dtr_placeholder(),
@@ -263,11 +276,12 @@ export function cwDateTimeRangePickerLabels(): CwDateTimeRangePickerLabels {
 		cancel: m.cwui_dtr_cancel(),
 		set: m.cwui_dtr_set(),
 		hours: m.cwui_dtr_hours(),
-		minutes: m.cwui_dtr_minutes()
+		minutes: m.cwui_dtr_minutes(),
+		...cwFieldStatusLabels()
 	};
 }
 
-export function cwTimePickerLabels(): CwTimePickerLabels {
+export function cwTimePickerLabels(): CwTimePickerLabels & CwFieldStatusLabels {
 	return {
 		clock24: m.cwui_time_clock24(),
 		group: m.cwui_time_group(),
@@ -279,7 +293,8 @@ export function cwTimePickerLabels(): CwTimePickerLabels {
 		increaseHour: m.cwui_time_increase_hour(),
 		decreaseMinute: m.cwui_time_decrease_minute(),
 		increaseMinute: m.cwui_time_increase_minute(),
-		display12: m.cwui_time_display12()
+		display12: m.cwui_time_display12(),
+		...cwFieldStatusLabels()
 	};
 }
 
@@ -371,12 +386,13 @@ export function cwInputLabels(): LabelsOf<typeof CwInput> {
 		showPassword: m.cwui_input_show_password(),
 		hidePassword: m.cwui_input_hide_password(),
 		increase: m.cwui_input_increase(),
-		decrease: m.cwui_input_decrease()
+		decrease: m.cwui_input_decrease(),
+		...cwFieldStatusLabels()
 	};
 }
 
 export function cwDropdownLabels(): LabelsOf<typeof CwDropdown> {
-	return { empty: m.cwui_select_empty() };
+	return { empty: m.cwui_select_empty(), ...cwFieldStatusLabels() };
 }
 
 export function cwMultiSelectLabels(): LabelsOf<typeof CwMultiSelect> {
@@ -385,7 +401,8 @@ export function cwMultiSelectLabels(): LabelsOf<typeof CwMultiSelect> {
 		more: m.cwui_multi_more({ count: '{count}' }),
 		selectAllInGroup: m.cwui_multi_select_all_group({ group: '{group}' }),
 		clearAllInGroup: m.cwui_multi_clear_all_group({ group: '{group}' }),
-		empty: m.cwui_select_empty()
+		empty: m.cwui_select_empty(),
+		...cwFieldStatusLabels()
 	};
 }
 
@@ -393,7 +410,8 @@ export function cwSearchInputLabels(): LabelsOf<typeof CwSearchInput> {
 	return {
 		noResults: m.cwui_search_no_results(),
 		error: m.cwui_search_error(),
-		clear: m.cwui_input_clear()
+		clear: m.cwui_input_clear(),
+		...cwFieldStatusLabels()
 	};
 }
 
