@@ -214,6 +214,8 @@ Wrap all form fields in `<AppFormStack padded>` inside a `<CwCard>`. Use `<AppAc
 ## Error display
 
 Use `<AppNotice>` from `#lib/components/layout` — never a raw `<p class="form-error">`.
+It is CWUI's `CwNotice` (tone colour and icon) with the app's body spacing, so notices
+look the same here as inside CWUI controls.
 
 | Situation                                     | Tone      |
 | --------------------------------------------- | --------- |
@@ -504,13 +506,19 @@ The only exception is debug/developer-only messages (`console.error`, comments).
 
 ## Layout component reference
 
-| Component                | Purpose                                                          |
-| ------------------------ | ---------------------------------------------------------------- |
-| `<AppPage>`              | Full-page wrapper; sets padding and the page column              |
-| `<AppFormStack padded>`  | Vertical flex stack for form fields; `padded` adds inner spacing |
-| `<AppActionRow>`         | Horizontal row for Cancel + Submit buttons, right-aligned        |
-| `<AppNotice tone="...">` | Inline feedback box (error, warning, info, success, neutral)     |
-| `<AppSection>`           | Generic vertical flex section                                    |
+| Component                | Purpose                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `<AppPage>`              | Full-page wrapper; sets padding and the page column                                 |
+| `<AppFormStack padded>`  | Vertical flex stack for form fields; `padded` adds inner spacing                    |
+| `<AppActionRow>`         | Horizontal row for Cancel + Submit buttons, right-aligned                           |
+| `<AppNotice tone="...">` | Inline feedback box (error, warning, info, success, neutral); wraps CWUI `CwNotice` |
+| `<AppSection>`           | Generic vertical flex section                                                       |
+
+A row of buttons that picks **one** option (a period, a view, a unit, the language) is
+CWUI's `CwSegmentedControl` — never a hand-built `aria-pressed` button group. Give it a
+`label` (the group's name), a `size` that matches the controls beside it (`sm` / `md` /
+`lg`), and `fill` for equal columns on phones. Filter chips that show counts or dots are
+not this.
 
 Import all from `#lib/components/layout`:
 

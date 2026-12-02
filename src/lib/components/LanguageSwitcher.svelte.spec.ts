@@ -1,5 +1,6 @@
 import { flushSync } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { m } from '#lib/paraglide/messages.js';
 import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { renderWithServices } from '#lib/testing/render.ts';
 import LanguageSwitcher from './LanguageSwitcher.svelte';
@@ -23,7 +24,7 @@ function render(props: Record<string, unknown> = {}) {
 }
 
 const isActive = (button: HTMLButtonElement) =>
-	button.classList.contains('language-switcher__button--active') &&
+	button.classList.contains('cw-segmented__option--on') &&
 	button.getAttribute('aria-pressed') === 'true';
 
 afterEach(() => {
@@ -38,6 +39,8 @@ describe('LanguageSwitcher', () => {
 	it('offers Japanese and English, marking the current (Japanese) locale', () => {
 		const { root, japanese, english } = render();
 
+		expect(root.getAttribute('role')).toBe('group');
+		expect(root.getAttribute('aria-label')).toBe(m.language_switcher_label());
 		expect(root.querySelectorAll('button')).toHaveLength(2);
 		expect(japanese.textContent?.trim()).toBe('日本語');
 		expect(english.textContent?.trim()).toBe('English');
@@ -45,7 +48,7 @@ describe('LanguageSwitcher', () => {
 		expect(english.type).toBe('button');
 		expect(isActive(japanese)).toBe(true);
 		expect(english.getAttribute('aria-pressed')).toBe('false');
-		expect(english.classList.contains('language-switcher__button--active')).toBe(false);
+		expect(english.classList.contains('cw-segmented__option--on')).toBe(false);
 	});
 
 	it('switches the app to English, marking it at once', async () => {
@@ -57,7 +60,7 @@ describe('LanguageSwitcher', () => {
 		// Without waiting for setLocale to reload the page.
 		expect(isActive(english)).toBe(true);
 		expect(japanese.getAttribute('aria-pressed')).toBe('false');
-		expect(japanese.classList.contains('language-switcher__button--active')).toBe(false);
+		expect(japanese.classList.contains('cw-segmented__option--on')).toBe(false);
 		await vi.waitFor(() => expect(setLocale).toHaveBeenCalledWith('en'));
 
 		english.click();
@@ -109,15 +112,17 @@ describe('LanguageSwitcher', () => {
 
 	it('has a compact variant and takes extra classes', () => {
 		const plain = render().root;
-		expect(plain.classList.contains('language-switcher')).toBe(true);
+		expect(plain.matches('.language-switcher.cw-segmented--md')).toBe(true);
 		expect(plain.classList.contains('language-switcher--compact')).toBe(false);
 		view?.unmount();
 
 		const { root } = render({ compact: true, class: 'sidebar-language' });
 
-		expect(root.matches('.language-switcher.language-switcher--compact.sidebar-language')).toBe(
-			true
-		);
+		expect(
+			root.matches(
+				'.language-switcher.language-switcher--compact.cw-segmented--sm.sidebar-language'
+			)
+		).toBe(true);
 	});
 
 	it('leaves the real locale alone (the tests run in Japanese)', () => {

@@ -884,6 +884,9 @@ describe('RuleTemplateForm', () => {
 
 	describe('the condition editor', () => {
 		const condition = () => view!.target.querySelector<HTMLElement>('.cw-rule-condition')!;
+		/** The °C / °F switch of the condition (a CWUI segmented control), found by its name. */
+		const unitSwitch = () =>
+			condition().querySelector(`[role="group"][aria-label="${conditionText.unitLabel}"]`);
 
 		it('shows a sensor rule its condition editor, with nothing complaining before anything is typed', () => {
 			render();
@@ -891,7 +894,7 @@ describe('RuleTemplateForm', () => {
 			expect(condition()).not.toBeNull();
 			expect(conditionField('value')!.value).toBe('');
 			expect(conditionField('reset')!.value).toBe('');
-			expect(condition().querySelectorAll('.cw-input__message--error')).toHaveLength(0);
+			expect(condition().querySelectorAll('.cw-input--error')).toHaveLength(0);
 			expect(condition().textContent).toContain(conditionText.summaryEmpty);
 		});
 
@@ -959,9 +962,9 @@ describe('RuleTemplateForm', () => {
 			type(byId<HTMLInputElement>('rule-form-action-0-recipient-input')!, 'ops@example.com');
 
 			// A temperature may be typed in °F; nothing else may.
-			expect(condition().querySelector('.cw-rule-condition__units')).not.toBeNull();
+			expect(unitSwitch()).not.toBeNull();
 			choose('rule-form-criteria-0-subject-select', m.rule_subject_humidity());
-			expect(condition().querySelector('.cw-rule-condition__units')).toBeNull();
+			expect(unitSwitch()).toBeNull();
 			expect(condition().querySelector('.cw-rule-condition__unit')?.textContent).toBe('%');
 
 			// No reset is suggested for it: the user types both.
@@ -984,7 +987,7 @@ describe('RuleTemplateForm', () => {
 			type(byId<HTMLInputElement>('rule-form-action-0-recipient-input')!, 'ops@example.com');
 
 			click(
-				[...condition().querySelectorAll('.cw-rule-condition__unit-button')].find(
+				[...(unitSwitch()?.querySelectorAll('button') ?? [])].find(
 					(button) => button.textContent?.trim() === '°F'
 				)
 			);

@@ -10,6 +10,7 @@ import {
 	cwDateTimeRangePickerLabels,
 	cwDonutChartLabels,
 	cwDropdownLabels,
+	cwFieldStatusLabels,
 	cwHeatmapLabels,
 	cwInputLabels,
 	cwLocationCardLabels,
@@ -410,6 +411,14 @@ describe('static label sets', () => {
 		);
 	});
 
+	it('names the status bar of every form control', () => {
+		expect(cwFieldStatusLabels()).toEqual({
+			statusError: m.cwui_field_status_error(),
+			statusValid: m.cwui_field_status_valid(),
+			statusInfo: m.cwui_field_status_info()
+		});
+	});
+
 	it('translates the time picker', () => {
 		expect(cwTimePickerLabels()).toEqual({
 			clock24: m.cwui_time_clock24(),
@@ -422,7 +431,8 @@ describe('static label sets', () => {
 			increaseHour: m.cwui_time_increase_hour(),
 			decreaseMinute: m.cwui_time_decrease_minute(),
 			increaseMinute: m.cwui_time_increase_minute(),
-			display12: m.cwui_time_display12()
+			display12: m.cwui_time_display12(),
+			...cwFieldStatusLabels()
 		});
 	});
 
@@ -438,7 +448,8 @@ describe('static label sets', () => {
 			cancel: m.cwui_dtr_cancel(),
 			set: m.cwui_dtr_set(),
 			hours: m.cwui_dtr_hours(),
-			minutes: m.cwui_dtr_minutes()
+			minutes: m.cwui_dtr_minutes(),
+			...cwFieldStatusLabels()
 		});
 	});
 
@@ -495,13 +506,15 @@ describe('static label sets', () => {
 			showPassword: m.cwui_input_show_password(),
 			hidePassword: m.cwui_input_hide_password(),
 			increase: m.cwui_input_increase(),
-			decrease: m.cwui_input_decrease()
+			decrease: m.cwui_input_decrease(),
+			...cwFieldStatusLabels()
 		});
-		expect(cwDropdownLabels()).toEqual({ empty: m.cwui_select_empty() });
+		expect(cwDropdownLabels()).toEqual({ empty: m.cwui_select_empty(), ...cwFieldStatusLabels() });
 		expect(cwSearchInputLabels()).toEqual({
 			noResults: m.cwui_search_no_results(),
 			error: m.cwui_search_error(),
-			clear: m.cwui_input_clear()
+			clear: m.cwui_input_clear(),
+			...cwFieldStatusLabels()
 		});
 	});
 
@@ -513,7 +526,8 @@ describe('static label sets', () => {
 			more: m.cwui_multi_more({ count: '{count}' }),
 			selectAllInGroup: m.cwui_multi_select_all_group({ group: '{group}' }),
 			clearAllInGroup: m.cwui_multi_clear_all_group({ group: '{group}' }),
-			empty: m.cwui_select_empty()
+			empty: m.cwui_select_empty(),
+			...cwFieldStatusLabels()
 		});
 		expect(labels.remove).toContain('{label}');
 		expect(labels.more).toContain('{count}');

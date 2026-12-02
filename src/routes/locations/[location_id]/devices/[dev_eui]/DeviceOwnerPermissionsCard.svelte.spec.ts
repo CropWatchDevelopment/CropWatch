@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { m } from '#lib/paraglide/messages.js';
 import { renderWithServices } from '#lib/testing/render.ts';
 import DeviceOwnerPermissionsCard from './DeviceOwnerPermissionsCard.svelte';
+import { fieldError } from '#lib/testing/field.ts';
 
 type Submit = (input: Record<string, unknown>) => unknown;
 type AfterSubmit = (input: {
@@ -88,8 +89,7 @@ const levelSelect = (key: string) =>
 	document.getElementById(
 		`device-owner-permissions-row-${key}-permission-level-select`
 	) as HTMLButtonElement | null;
-const levelError = (key: string) =>
-	row(key)?.querySelector('.cw-dropdown__message--error')?.textContent ?? null;
+const levelError = (key: string) => fieldError(levelSelect(key));
 
 function chooseLevel(key: string, label: string) {
 	levelSelect(key)?.click();
