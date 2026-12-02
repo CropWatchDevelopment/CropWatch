@@ -36,23 +36,22 @@ describe('RangeSwitch', () => {
 		expect(buttons.every((button) => button.type === 'button')).toBe(true);
 	});
 
-	it('reports every click, including on the selected range', () => {
+	it('reports a new range, not a click on the selected one', () => {
 		const { buttons, onselect } = render({ value: '24h' });
 
-		buttons[2].click();
 		buttons[0].click();
+		buttons[2].click();
 
-		expect(onselect.mock.calls).toEqual([['30d'], ['24h']]);
+		expect(onselect.mock.calls).toEqual([['30d']]);
 	});
 
 	it('spans the page on phones when full, and takes a class', () => {
 		let { group } = render({ value: '24h' });
-		expect(group.classList.contains('range--full')).toBe(false);
+		expect(group.matches('.cw-segmented--lg')).toBe(true);
+		expect(group.classList.contains('cw-segmented--fill')).toBe(false);
 		view?.unmount();
 
 		({ group } = render({ value: '24h', full: true, class: 'ov-narrow-only' }));
-		expect(group.classList.contains('range')).toBe(true);
-		expect(group.classList.contains('range--full')).toBe(true);
-		expect(group.classList.contains('ov-narrow-only')).toBe(true);
+		expect(group.matches('.cw-segmented--lg.cw-segmented--fill.ov-narrow-only')).toBe(true);
 	});
 });

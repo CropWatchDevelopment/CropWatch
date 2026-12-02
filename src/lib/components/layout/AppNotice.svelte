@@ -1,14 +1,17 @@
+<!--
+	The app's inline notice: CWUI's CwNotice (tone colour and icon), with the
+	app's body spacing for paragraphs, lists and buttons.
+-->
 <script lang="ts">
+	import { CwNotice, type CwNoticeTone } from '@cropwatchdevelopment/cwui';
 	import type { Snippet } from 'svelte';
-
-	type NoticeTone = 'neutral' | 'info' | 'warning' | 'danger' | 'success';
 
 	interface Props {
 		children?: Snippet;
 		title?: string;
-		tone?: NoticeTone;
+		tone?: CwNoticeTone;
 		ariaLive?: 'off' | 'polite' | 'assertive';
-		role?: string;
+		role?: 'status' | 'alert';
 		class?: string;
 	}
 
@@ -22,73 +25,30 @@
 	}: Props = $props();
 </script>
 
-<section class={`app-notice app-notice--${tone} ${className}`} aria-live={ariaLive} {role}>
-	{#if title}
-		<p class="app-notice__title">{title}</p>
-	{/if}
+{#snippet body()}
+	<div class="app-notice__body">
+		{@render children?.()}
+	</div>
+{/snippet}
 
-	{#if children}
-		<div class="app-notice__body">
-			{@render children()}
-		</div>
-	{/if}
-</section>
+<!-- A title-only notice passes no body, so CwNotice leaves no room for one. -->
+<CwNotice
+	{tone}
+	title={title || undefined}
+	{role}
+	aria-live={ariaLive}
+	class={`app-notice app-notice--${tone} ${className}`}
+	children={children ? body : undefined}
+/>
 
 <style>
-	.app-notice {
-		display: grid;
-		gap: var(--cw-space-2);
-		padding: var(--cw-space-3);
-		border: 1px solid var(--app-notice-border);
-		border-radius: var(--cw-radius-lg);
-		background: var(--app-notice-bg);
-		color: var(--app-notice-text);
-	}
-
-	.app-notice__title {
-		margin: 0;
-		font-size: var(--cw-text-sm);
-		font-weight: var(--cw-font-semibold);
-	}
-
 	.app-notice__body {
 		display: grid;
 		gap: var(--cw-space-2);
 	}
 
 	.app-notice__body :global(p),
-	.app-notice__body :global(ul),
 	.app-notice__body :global(dl) {
 		margin: 0;
-	}
-
-	.app-notice--neutral {
-		--app-notice-bg: var(--cw-bg-subtle);
-		--app-notice-border: var(--cw-border-muted);
-		--app-notice-text: var(--cw-text-secondary);
-	}
-
-	.app-notice--info {
-		--app-notice-bg: color-mix(in srgb, var(--cw-info-500) 10%, var(--cw-bg-subtle));
-		--app-notice-border: color-mix(in srgb, var(--cw-info-500) 28%, var(--cw-border-muted));
-		--app-notice-text: var(--cw-text-primary);
-	}
-
-	.app-notice--warning {
-		--app-notice-bg: color-mix(in srgb, var(--cw-warning-500) 10%, var(--cw-bg-subtle));
-		--app-notice-border: color-mix(in srgb, var(--cw-warning-500) 28%, var(--cw-border-muted));
-		--app-notice-text: var(--cw-text-primary);
-	}
-
-	.app-notice--danger {
-		--app-notice-bg: color-mix(in srgb, var(--cw-danger-500) 12%, var(--cw-bg-subtle));
-		--app-notice-border: color-mix(in srgb, var(--cw-danger-500) 30%, var(--cw-border-muted));
-		--app-notice-text: var(--cw-text-primary);
-	}
-
-	.app-notice--success {
-		--app-notice-bg: color-mix(in srgb, var(--cw-success-500) 10%, var(--cw-bg-subtle));
-		--app-notice-border: color-mix(in srgb, var(--cw-success-500) 24%, var(--cw-border-muted));
-		--app-notice-text: var(--cw-text-primary);
 	}
 </style>

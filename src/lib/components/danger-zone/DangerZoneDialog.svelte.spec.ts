@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { m } from '#lib/paraglide/messages.js';
 import { renderWithServices } from '#lib/testing/render.ts';
 import DangerZoneDialog from './DangerZoneDialog.svelte';
+import { fieldError } from '#lib/testing/field.ts';
 
 const onConfirm = vi.fn();
 
@@ -98,7 +99,7 @@ describe('DangerZoneDialog', () => {
 		expect(dialog().open).toBe(true);
 		expect(dialog().querySelector('.cw-dialog__title')?.textContent).toBe('Delete device?');
 		const notice = dialog().querySelector('.app-notice.app-notice--danger') as HTMLElement;
-		expect(notice.querySelector('.app-notice__title')?.textContent).toBe(
+		expect(notice.querySelector('.cw-notice__title')?.textContent).toBe(
 			m.danger_zone_irreversible()
 		);
 		expect(notice.querySelector('.app-notice__body > p')?.textContent).toBe(
@@ -170,9 +171,7 @@ describe('DangerZoneDialog', () => {
 	it('shows why the typed confirmation does not match', () => {
 		render({ confirmValue: 'Freezer', confirmError: 'The name does not match.' });
 
-		expect(dialog().querySelector('.cw-input__message--error')?.textContent).toBe(
-			'The name does not match.'
-		);
+		expect(fieldError(confirmInput())).toBe('The name does not match.');
 		expect(confirmInput().getAttribute('aria-invalid')).toBe('true');
 	});
 

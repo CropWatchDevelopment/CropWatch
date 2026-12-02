@@ -21,6 +21,7 @@ import {
 import { testEvent, testLocals } from '#lib/testing/server.ts';
 import SettingsPage from './+page.svelte';
 import { actions } from './+page.server';
+import { fieldError as controlError } from '#lib/testing/field.ts';
 
 type Submit = (input: Record<string, unknown>) => unknown;
 type AfterSubmit = (input: {
@@ -169,10 +170,7 @@ const certificateForm = () => byId<HTMLFormElement>('device-certificates-sensor-
 const submitButton = () => byId<HTMLButtonElement>('device-settings-submit-button');
 const chips = () =>
 	[...(deviceForm()?.querySelectorAll('.cw-chip') ?? [])].map((chip) => chip.textContent?.trim());
-const fieldError = (id: string) =>
-	byId(id)
-		?.closest('.cw-input, .cw-dropdown')
-		?.querySelector('.cw-input__message--error, .cw-dropdown__message--error')?.textContent ?? null;
+const fieldError = (id: string) => controlError(byId(id));
 const dangerZone = () => byId('device-delete-open-button');
 
 function type(id: string, value: string) {

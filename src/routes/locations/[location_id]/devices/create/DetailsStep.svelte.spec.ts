@@ -9,6 +9,7 @@ import { chooseOption, dropdown } from '#lib/testing/dropdown.ts';
 import { GroupsController } from '#lib/components/groups/groups-controller.svelte.ts';
 import DetailsStep from './DetailsStep.svelte';
 import { DeviceSetupFlow, type LicenseOption } from './device-setup-flow.svelte';
+import { fieldError as controlError } from '#lib/testing/field.ts';
 
 const { goto } = vi.hoisted(() => ({ goto: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto }));
@@ -89,9 +90,7 @@ function type(id: string, value: string) {
 	flushSync();
 }
 
-/** The error message rendered under a CwInput. */
-const fieldError = (id: string) =>
-	byId(id)?.closest('.cw-input')?.querySelector('.cw-input__message--error')?.textContent ?? null;
+const fieldError = (id: string) => controlError(byId(id));
 
 afterEach(() => {
 	view?.unmount();
@@ -281,7 +280,7 @@ describe('DetailsStep', () => {
 
 		const notice = document.querySelector('.app-notice');
 		expect(notice?.classList).toContain('app-notice--warning');
-		expect(notice?.querySelector('.app-notice__title')?.textContent).toBe(
+		expect(notice?.querySelector('.cw-notice__title')?.textContent).toBe(
 			m.device_setup_no_license_title()
 		);
 		expect(notice?.textContent).toContain(m.device_setup_no_license_body());

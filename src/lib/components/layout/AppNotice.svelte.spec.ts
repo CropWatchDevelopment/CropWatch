@@ -20,18 +20,20 @@ afterEach(() => {
 });
 
 describe('AppNotice', () => {
-	it('is a neutral notice around its body by default', () => {
+	it('is a neutral CWUI notice around its body by default', () => {
 		const notice = render();
 
-		expect(notice.tagName).toBe('SECTION');
-		expect(notice.matches('.app-notice.app-notice--neutral')).toBe(true);
-		expect(notice.querySelector('.app-notice__title')).toBeNull();
-		expect(notice.querySelector(':scope > .app-notice__body > .probe-message')?.textContent).toBe(
-			'Something went wrong'
+		expect(notice.matches('.cw-notice.cw-notice--neutral.app-notice.app-notice--neutral')).toBe(
+			true
 		);
+		expect(notice.querySelector('.cw-notice__title')).toBeNull();
+		// Neutral has no icon; the other tones have CWUI's.
+		expect(notice.querySelector('.cw-notice__icon')).toBeNull();
+		const body = notice.querySelector('.cw-notice__text > .app-notice__body') as HTMLElement;
+		expect(body.querySelector(':scope > .probe-message')?.textContent).toBe('Something went wrong');
+		expect(getComputedStyle(body).display).toBe('grid');
 		expect(notice.hasAttribute('aria-live')).toBe(false);
 		expect(notice.hasAttribute('role')).toBe(false);
-		expect(getComputedStyle(notice).display).toBe('grid');
 	});
 
 	it.each(['neutral', 'info', 'warning', 'danger', 'success'])('renders the %s tone', (tone) => {
@@ -41,14 +43,16 @@ describe('AppNotice', () => {
 		expect([...notice.classList].filter((name) => name.startsWith('app-notice--'))).toEqual([
 			`app-notice--${tone}`
 		]);
+		expect(notice.classList.contains(`cw-notice--${tone}`)).toBe(true);
+		expect(notice.querySelector('.cw-notice__icon') !== null).toBe(tone !== 'neutral');
 	});
 
 	it('shows a title above the body', () => {
 		const notice = render({ tone: 'danger', title: 'Delete failed' });
 
-		const title = notice.querySelector(':scope > p.app-notice__title') as HTMLElement;
+		const title = notice.querySelector('p.cw-notice__title') as HTMLElement;
 		expect(title.textContent).toBe('Delete failed');
-		expect(title.nextElementSibling?.classList.contains('app-notice__body')).toBe(true);
+		expect(title.nextElementSibling?.querySelector(':scope > .app-notice__body')).not.toBeNull();
 	});
 
 	it('announces itself when given a live region and role', () => {
@@ -61,8 +65,9 @@ describe('AppNotice', () => {
 	it('renders a title-only notice without a body', () => {
 		const notice = render({ title: 'No devices yet', children: undefined });
 
-		expect(notice.querySelector('.app-notice__title')?.textContent).toBe('No devices yet');
+		expect(notice.querySelector('.cw-notice__title')?.textContent).toBe('No devices yet');
 		expect(notice.querySelector('.app-notice__body')).toBeNull();
+		expect(notice.querySelector('.cw-notice__text')).toBeNull();
 	});
 
 	it('takes extra classes', () => {

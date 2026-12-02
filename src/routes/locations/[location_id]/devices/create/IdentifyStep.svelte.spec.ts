@@ -10,6 +10,7 @@ import { renderWithServices } from '#lib/testing/render.ts';
 import IdentifyStep from './IdentifyStep.svelte';
 import { DeviceSetupFlow, type SetupFailure } from './device-setup-flow.svelte';
 import { supportHref } from './setup-messages';
+import { fieldError as controlError } from '#lib/testing/field.ts';
 
 const DEV_EUI = '00137A10000441DF';
 const KEY = '2B7E151628AED2A6ABF7158809CF4F3C';
@@ -66,7 +67,7 @@ const text = () => document.body.textContent ?? '';
 const notices = () =>
 	[...document.querySelectorAll<HTMLElement>('.app-notice')].map((notice) => ({
 		tone: [...notice.classList].find((name) => name.startsWith('app-notice--'))?.slice(12),
-		title: notice.querySelector('.app-notice__title')?.textContent ?? null,
+		title: notice.querySelector('.cw-notice__title')?.textContent ?? null,
 		body: notice.querySelector('.app-notice__body p')?.textContent?.trim()
 	}));
 
@@ -78,14 +79,14 @@ function type(id: string, value: string) {
 	flushSync();
 }
 
-const fieldError = (id: string) =>
-	byId(id)?.closest('.cw-input')?.querySelector('.cw-input__message--error')?.textContent ?? null;
+const fieldError = (id: string) => controlError(byId(id));
 const fieldHint = (id: string) =>
 	byId(id)?.closest('.cw-input')?.querySelector('.cw-input__message')?.textContent ?? null;
-const modelMessage = () =>
-	byId('device-setup-model-select')
-		?.closest('.cw-dropdown')
-		?.querySelector('.cw-dropdown__message');
+/** The hint under the model dropdown (where the model came from). */
+const modelHint = () =>
+	byId('device-setup-model-select')?.closest('.cw-dropdown')?.querySelector('.cw-dropdown__message')
+		?.textContent ?? null;
+const modelError = () => controlError(byId('device-setup-model-select'));
 
 function modelOptions() {
 	byId('device-setup-model-select')?.click();
@@ -342,26 +343,26 @@ describe('IdentifyStep', () => {
 			{ label: 'Water meter', disabled: true }
 		]);
 		expect(byId('device-setup-model-select')?.textContent).toContain('Smoke detector');
-		expect(modelMessage()?.textContent).toBe(m.device_setup_model_recognized());
+		expect(modelHint()).toBe(m.device_setup_model_recognized());
 
 		chooseModel('Soil probe');
 		expect(flow.deviceTypeId).toBe('22');
 		expect(flow.modelTouched).toBe(true);
-		expect(modelMessage()).toBeNull();
+		expect(modelHint()).toBeNull();
 	});
 
 	it('flags a missing or unsupported model', () => {
 		identified({ model: { device_type_id: null, source: null, suggested_device_type_ids: [] } });
 
-		expect(modelMessage()).toBeNull();
+		expect(modelError()).toBeNull();
 		byId('device-setup-identify-continue')?.click();
 		flushSync();
 		expect(flow.step).toBe('identify');
-		expect(modelMessage()?.textContent).toBe(m.device_setup_model_required());
+		expect(modelError()).toBe(m.device_setup_model_required());
 
 		flow.deviceTypeId = '31';
 		flushSync();
-		expect(modelMessage()?.textContent).toBe(m.device_setup_model_unsupported());
+		expect(modelError()).toBe(m.device_setup_model_unsupported());
 	});
 
 	it('says the keys come from the inventory or the network when it needs none', () => {
@@ -446,7 +447,7 @@ describe('IdentifyStep', () => {
 			label
 		);
 		expect(flow.deviceTypeId).toBe('2');
-		expect(modelMessage()?.textContent).toBe(m.device_setup_model_from_label());
+		expect(modelHint()).toBe(m.device_setup_model_from_label());
 		view?.unmount();
 
 		flow = new DeviceSetupFlow({ devices, locationId: 8, licenses: [] });
@@ -454,7 +455,7 @@ describe('IdentifyStep', () => {
 			{ model: { device_type_id: null, source: null, suggested_device_type_ids: [] } },
 			parseDeviceQr('dev:24E124126E270425,type:ZZ') as DeviceQrPayload
 		);
-		expect(modelMessage()?.textContent).toBe(m.device_setup_model_label_unknown({ code: 'ZZ' }));
+		expect(modelHint()).toBe(m.device_setup_model_label_unknown({ code: 'ZZ' }));
 	});
 
 	it('sends a label with a private AppKey the inventory lacks to support', async () => {
