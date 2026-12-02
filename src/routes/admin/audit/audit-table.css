@@ -1,0 +1,229 @@
+/*
+ * The audit tables (actions and database changes) share one look, built on
+ * CWUI's table tokens so they read like CwDataTable: left-aligned columns,
+ * fine rules, the header in CWUI's small capitals. Cells align to the top,
+ * because a change can run to several lines.
+ */
+
+.audit-table-wrap {
+	overflow-x: auto;
+}
+
+.audit-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--cw-text-sm);
+	color: var(--cw-datatable-row-text);
+}
+
+.audit-table th {
+	padding: var(--cw-space-3) var(--cw-space-4);
+	text-align: left;
+	font-size: var(--cw-text-xs);
+	font-weight: var(--cw-font-semibold);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	color: var(--cw-text-secondary);
+	border-bottom: 1px solid var(--cw-border-default);
+}
+
+.audit-table td {
+	padding: var(--cw-space-3) var(--cw-space-4);
+	text-align: left;
+	vertical-align: top;
+	line-height: 1.45;
+	border-bottom: 1px solid var(--cw-border-muted);
+}
+
+.audit-table tbody tr:last-child td {
+	border-bottom: none;
+}
+
+.audit-table tbody tr:hover td {
+	background-color: var(--cw-datatable-row-bg-hover);
+}
+
+.audit-table code,
+.audit-mono {
+	font-family: var(--cw-font-mono);
+	font-size: 0.8125rem;
+}
+
+.audit-nowrap {
+	white-space: nowrap;
+}
+
+/* Breaks a long name only when it must; `anywhere` would shrink the column to a sliver. */
+.audit-wrap {
+	overflow-wrap: break-word;
+}
+
+/* Short columns take only the room they need: time, operation and request on
+   one line; an ID may wrap between the parts of a composite key. */
+.audit-table__fit,
+.audit-table__narrow {
+	width: 1%;
+}
+
+.audit-table__fit {
+	white-space: nowrap;
+}
+
+.audit-num {
+	font-variant-numeric: tabular-nums;
+}
+
+/* Each cell's content sits in one .audit-cell, so the phone layout's grid
+   gets exactly two items: the label and the content. */
+.audit-cell {
+	min-width: 0;
+}
+
+/* A quieter second line under a cell's main value. */
+.audit-sub {
+	display: block;
+	margin-top: 2px;
+	font-size: var(--cw-text-xs);
+	color: var(--cw-text-secondary);
+	overflow-wrap: break-word;
+}
+
+.audit-dash {
+	color: var(--cw-text-muted);
+}
+
+/* The change column takes the room the others leave. */
+.audit-table__change {
+	width: 40%;
+	min-width: 18rem;
+}
+
+/* ── A row's changed fields: name, then old → new ───────────── */
+
+.audit-diff {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: var(--cw-space-1) var(--cw-space-3);
+	margin: 0;
+}
+
+.audit-diff dt {
+	font-family: var(--cw-font-mono);
+	font-size: var(--cw-text-xs);
+	line-height: 1.7;
+	color: var(--cw-text-secondary);
+}
+
+.audit-diff dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+/* Old values are struck through, new ones plain: the tint helps, it never carries the meaning alone. */
+.audit-diff del,
+.audit-diff ins {
+	padding: 1px var(--cw-space-1);
+	border-radius: var(--cw-radius-sm);
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.audit-diff del {
+	background-color: var(--cw-tone-danger-bg-subtle);
+	color: var(--cw-text-secondary);
+	text-decoration: line-through;
+	text-decoration-color: var(--cw-tone-danger-text);
+}
+
+.audit-diff ins {
+	background-color: var(--cw-tone-success-bg-subtle);
+	color: var(--cw-text-primary);
+	text-decoration: none;
+}
+
+.audit-diff__arrow {
+	margin-inline: var(--cw-space-1);
+	color: var(--cw-text-muted);
+}
+
+.audit-diff__more > summary {
+	width: fit-content;
+	margin-top: var(--cw-space-2);
+	font-size: var(--cw-text-xs);
+	font-weight: var(--cw-font-medium);
+	color: var(--cw-accent-text);
+	cursor: pointer;
+}
+
+.audit-diff__more[open] > summary {
+	margin-bottom: var(--cw-space-1);
+}
+
+/* ── Request id: short link plus copy ────────────────────────── */
+
+.audit-request {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--cw-space-1);
+	white-space: nowrap;
+}
+
+.audit-request a {
+	color: var(--cw-accent-text);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+/* ── Phones: each row becomes a block of labelled lines ──────── */
+
+@media (max-width: 720px) {
+	.audit-table thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	.audit-table,
+	.audit-table tbody,
+	.audit-table tr {
+		display: block;
+	}
+
+	.audit-table tr {
+		padding-block: var(--cw-space-2);
+		border-bottom: 1px solid var(--cw-border-default);
+	}
+
+	.audit-table tbody tr:last-child {
+		border-bottom: none;
+	}
+
+	.audit-table td,
+	.audit-table tbody tr:last-child td {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		gap: var(--cw-space-2);
+		padding: var(--cw-space-1) var(--cw-space-3);
+		border-bottom: none;
+	}
+
+	/* Label on the left; the cell's content (one .audit-cell) on the right. */
+	.audit-table td::before {
+		content: attr(data-label);
+		font-size: var(--cw-text-xs);
+		font-weight: var(--cw-font-semibold);
+		line-height: 1.7;
+		color: var(--cw-text-muted);
+	}
+
+	.audit-table__change,
+	.audit-table__fit,
+	.audit-table__narrow {
+		width: auto;
+		min-width: 0;
+	}
+}

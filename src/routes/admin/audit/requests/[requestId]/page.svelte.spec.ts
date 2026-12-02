@@ -38,7 +38,10 @@ describe('/admin/audit/requests/[requestId] page', () => {
 				removed: '2'
 			})
 		);
-		expect(document.querySelectorAll('li.row-change')).toHaveLength(2);
+		expect(document.querySelectorAll('tr.audit-change')).toHaveLength(2);
+		// Every row is this request's: no request column.
+		expect(document.body.textContent).not.toContain(m.admin_audit_col_request());
+		expect(document.body.textContent).toContain(m.admin_audit_op_update());
 
 		const back = [...document.querySelectorAll('button')].find((b) =>
 			b.textContent?.includes(m.action_back())

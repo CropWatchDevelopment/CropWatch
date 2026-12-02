@@ -37,7 +37,7 @@ function render(data: Record<string, unknown>) {
 }
 
 describe('/admin/audit page', () => {
-	it('lists events with who, what, outcome, target and where from', () => {
+	it('lists events in the audit table, each linked to its request', () => {
 		render({
 			events: [
 				auditEvent(),
@@ -59,17 +59,16 @@ describe('/admin/audit page', () => {
 		expect(rows).toHaveLength(3);
 		expect(rows[0].textContent).toContain('op@farm.jp');
 		expect(rows[0].textContent).toContain('report_template.update');
-		expect(rows[0].textContent).toContain('report_template 6');
+		expect(rows[0].textContent).toContain(m.admin_audit_op_update());
 		expect(rows[0].textContent).toContain('198.51.100.9');
 		expect(rows[1].textContent).toContain(m.admin_audit_unknown_actor());
 		expect(rows[1].textContent).toContain(m.admin_audit_outcome_denied());
 		expect(rows[1].textContent).toContain('2CF7F1C071900081');
 		expect(rows[2].textContent).toContain(m.admin_audit_outcome_failed());
+		expect(rows[2].textContent).toContain(m.admin_audit_op_delete());
 
-		const details = [...document.querySelectorAll('a')].filter(
-			(a) => a.textContent?.trim() === m.admin_audit_details()
-		);
-		expect(details.map((a) => a.getAttribute('href'))).toEqual([
+		const requests = [...document.querySelectorAll('a[href^="/admin/audit/requests/"]')];
+		expect(requests.map((a) => a.getAttribute('href'))).toEqual([
 			'/admin/audit/requests/11111111-1111-4111-8111-111111111111',
 			'/admin/audit/requests/11111111-1111-4111-8111-111111111111'
 		]);
