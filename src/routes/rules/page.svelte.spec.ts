@@ -596,6 +596,65 @@ describe('rules page', () => {
 		);
 	});
 
+	it('keeps Delete behind the row menu, which asks before deleting', async () => {
+		getTemplates().mockResolvedValue([template({ id: 1, name: 'Cold room' })]);
+		render();
+		await vi.waitFor(() => expect(rows()).toHaveLength(1));
+
+		// No delete button on the row and no dialog until Delete is picked.
+		expect(document.getElementById('rules-row-1-more-delete')).toBeNull();
+		expect(document.getElementById('rule-delete-1-delete-button')).toBeNull();
+		const more = document.getElementById('rules-row-1-more')!;
+		expect(more.getAttribute('aria-haspopup')).toBe('menu');
+
+		click(more);
+		const item = document.getElementById('rules-row-1-more-delete')!;
+		expect(item.getAttribute('role')).toBe('menuitem');
+		expect(item.textContent?.trim()).toBe(m.action_delete());
+		click(item);
+
+		expect(document.getElementById('rule-delete-1-delete-button')?.closest('dialog')?.open).toBe(
+			true
+		);
+		expect(
+			document.getElementById('rule-delete-1-delete-button')?.closest('dialog')?.textContent
+		).toContain(m.rules_delete_confirmation({ name: 'Cold room' }));
+		expect(services.rules.deleteRuleTemplate).not.toHaveBeenCalled();
+
+		click(document.getElementById('rule-delete-1-cancel-button'));
+
+		expect(document.getElementById('rule-delete-1-delete-button')).toBeNull();
+		expect(services.rules.deleteRuleTemplate).not.toHaveBeenCalled();
+	});
+
+	it('asks afresh each time Delete is picked', async () => {
+		getTemplates().mockResolvedValue([template({ id: 1, name: 'Cold room' })]);
+		services.rules.deleteRuleTemplate.mockRejectedValueOnce(
+			new ApiError(409, 'Conflict', {
+				url: 'https://api.cropwatch.test/rules/1',
+				payload: { message: 'In use', dependents: [{ id: 3, name: 'Night switch' }] }
+			})
+		);
+		render();
+		await vi.waitFor(() => expect(rows()).toHaveLength(1));
+		const dependents = () => document.getElementById('rule-delete-1-dependents');
+
+		click(document.getElementById('rules-row-1-more'));
+		click(document.getElementById('rules-row-1-more-delete'));
+		click(document.getElementById('rule-delete-1-delete-button'));
+		await vi.waitFor(() => expect(dependents()).not.toBeNull());
+		click(document.getElementById('rule-delete-1-cancel-button'));
+
+		click(document.getElementById('rules-row-1-more'));
+		click(document.getElementById('rules-row-1-more-delete'));
+
+		// The first delete of the new question is not forced.
+		expect(dependents()).toBeNull();
+		expect(document.getElementById('rule-delete-1-delete-button')?.textContent?.trim()).toBe(
+			m.action_delete()
+		);
+	});
+
 	it('drops a deleted template from the list even if the API still returns it', async () => {
 		getTemplates().mockResolvedValue([
 			template({ id: 1, name: 'Cold room' }),
@@ -605,7 +664,8 @@ describe('rules page', () => {
 		render();
 		await vi.waitFor(() => expect(rows()).toHaveLength(2));
 
-		click(document.getElementById('rule-delete-1-open-button'));
+		click(document.getElementById('rules-row-1-more'));
+		click(document.getElementById('rules-row-1-more-delete'));
 		click(document.getElementById('rule-delete-1-delete-button'));
 
 		await vi.waitFor(() => expect(rows().map((row) => cells(row)[0])).toEqual(['Warm room']));
