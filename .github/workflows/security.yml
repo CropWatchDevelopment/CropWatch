@@ -3,19 +3,15 @@ name: Security
 # Snyk dependency + code scans. Kept out of the API CI Gate on purpose: a
 # newly published advisory turns this workflow (and the README badges) red
 # without blocking deploys.
+#
+# Runs only for master (production deploys), never for develop, pull requests
+# (Vercel previews) or on a schedule: every run spends the Snyk org's monthly
+# test allowance. Dependabot still watches master for new advisories daily.
 
 on:
   push:
     branches:
       - master
-      - develop
-  pull_request:
-    branches:
-      - master
-      - develop
-  schedule:
-    # 06:17 JST daily, so advisories published overnight show up without a push.
-    - cron: '17 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -27,6 +23,8 @@ concurrency:
 
 jobs:
   snyk:
+    # A manual run from any other branch is skipped too.
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: write # publishes the badge JSON to the `badges` branch
