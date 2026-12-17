@@ -3,7 +3,8 @@
 
   Renders the above / below ground panel (a light strip, then the air readings
   above the ground line and the soil readings below it, each with its low,
-  average and high for the range), the VPD, PPFD and DLI panels for soil
+  average and high for the range; air temperature adds yesterday's day and
+  night averages and their difference), the VPD, PPFD and DLI panels for soil
   boards that also measure the air and light, and a sortable data table. The
   readings over time are in the device page's main chart. A reading a probe
   did not report stays empty ("—"), never 0.
@@ -45,7 +46,7 @@
 		ppfdTargetForHour
 	} from '#lib/agronomy/light-targets.ts';
 	import AiRecommendationCard from './AiRecommendationCard.svelte';
-	import { DliHistory } from './dli-history.svelte';
+	import { SoilHistory } from './soil-history.svelte';
 	import { buildCropTargetRows, targetStatusLabel, targetStatusTone } from './soil-crop-targets';
 	import { buildSoilLight, buildSoilPanel, soilPanelSubtitle } from './soil-panel';
 	import type { DeviceDisplayProps } from '#lib/interfaces/deviceDisplay.ts';
@@ -65,6 +66,7 @@
 		dliToday,
 		fieldSeries,
 		latestReading,
+		previousDays,
 		SOIL_FIELDS,
 		toSoilRows,
 		type LatestReading,
@@ -86,7 +88,7 @@
 	}: DeviceDisplayProps = $props();
 
 	const app = getAppContext();
-	const dliHistory = new DliHistory({ telemetry: getServices().telemetry });
+	const soilHistory = new SoilHistory({ telemetry: getServices().telemetry });
 
 	// The hour's light target and the day/night targets follow the clock.
 	let now = $state(Date.now());
@@ -118,6 +120,13 @@
 		)
 	);
 
+	// Yesterday, midnight to midnight, from the past week's readings: the panel
+	// shows its day and night air temperature.
+	let yesterday = $derived.by(() => {
+		const { start, end } = previousDays(nowDate, 1);
+		return { rows: soilHistory.rows, start: start.getTime(), end: end.getTime(), coordinates };
+	});
+
 	// Above / below ground panel: every reading in the user's units, judged
 	// against the crop's targets for this time of day.
 	let panel = $derived(
@@ -126,7 +135,8 @@
 			latest,
 			crop,
 			period,
-			preferences: app.preferences
+			preferences: app.preferences,
+			yesterday
 		})
 	);
 
@@ -160,9 +170,10 @@
 
 	let dli = $derived(dliToday(fieldSeries(chronologicalRows, 'ppfd'), nowDate));
 
-	// Boards with a light sensor get a week of daily DLI totals (loaded once a day).
+	// Boards with a light or air sensor get the past week's readings (loaded once
+	// a day): the DLI card's daily totals and yesterday's day / night air temperature.
 	$effect(() => {
-		if (latest.ppfd) void dliHistory.load(devEui, nowDate);
+		if (latest.ppfd || latest.air_temperature_c) void soilHistory.load(devEui, nowDate);
 	});
 
 	// ---- Crop targets ----------------------------------------------------------
@@ -362,7 +373,7 @@
 				targetMax={dliTarget?.optimal_max ?? null}
 				showStatus={!dliTarget || dayLightOver}
 				day={dayProgress}
-				history={dliHistory.days.length > 0 ? dliHistory.days : undefined}
+				history={soilHistory.days.length > 0 ? soilHistory.days : undefined}
 				noData={dli === null ? m.display_awaiting_sensor_data() : false}
 			/>
 		</div>

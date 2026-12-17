@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '#lib/api/api-error.ts';
 import { createMockServices } from '#lib/testing/mock-services.ts';
-import { DLI_HISTORY_DAYS, DliHistory } from './dli-history.svelte';
+import { SOIL_HISTORY_DAYS, SoilHistory } from './soil-history.svelte';
 
 /** Local times, so the test holds in any time zone. */
 const at = (day: number, hours: number, minutes = 0) =>
@@ -15,10 +15,10 @@ const hourOfLight = (day: number) => [
 
 function setup() {
 	const { telemetry } = createMockServices();
-	return { telemetry, history: new DliHistory({ telemetry }) };
+	return { telemetry, history: new SoilHistory({ telemetry }) };
 }
 
-describe('DliHistory', () => {
+describe('SoilHistory', () => {
 	it('loads the complete days before today and totals each one', async () => {
 		const { telemetry, history } = setup();
 		// Newest first, as the API answers; a row without light is ignored.
@@ -34,7 +34,7 @@ describe('DliHistory', () => {
 		await history.load('DEV-1', new Date(2026, 10, 7, 14, 30));
 
 		const end = new Date(2026, 10, 7);
-		const start = new Date(2026, 10, 7 - DLI_HISTORY_DAYS);
+		const start = new Date(2026, 10, 7 - SOIL_HISTORY_DAYS);
 		expect(telemetry.getDeviceDataWithinRange).toHaveBeenCalledWith(
 			'DEV-1',
 			{ start: start.toISOString(), end: end.toISOString(), take: 1500 },
@@ -42,6 +42,17 @@ describe('DliHistory', () => {
 		);
 		expect(history.days.map((day) => day.date)).toEqual(['2026-11-01', '2026-11-06']);
 		expect(history.days[1].value).toBeCloseTo(1.8, 10);
+		// Every reading is kept, oldest first, for the panel's day / night averages.
+		expect(history.rows.map((row) => row.created_at)).toEqual([
+			at(1, 10),
+			at(1, 10, 30),
+			at(1, 11),
+			at(5, 9),
+			at(6, 10),
+			at(6, 10, 30),
+			at(6, 11)
+		]);
+		expect(history.rows[3].moisture).toBe(20);
 	});
 
 	it('loads once per device and day', async () => {
@@ -66,6 +77,7 @@ describe('DliHistory', () => {
 		telemetry.getDeviceDataWithinRange.mockRejectedValue(new ApiError(404, 'Not Found', {}));
 		await history.load('DEV-2', new Date(2026, 10, 7, 9));
 		expect(history.days).toEqual([]);
+		expect(history.rows).toEqual([]);
 
 		await history.load('DEV-2', new Date(2026, 10, 7, 10));
 		expect(telemetry.getDeviceDataWithinRange).toHaveBeenCalledTimes(2);
