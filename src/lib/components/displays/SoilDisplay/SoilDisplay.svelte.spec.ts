@@ -589,6 +589,40 @@ describe('SoilDisplay', () => {
 			await expect.poll(() => target.querySelectorAll('.cw-dli-card__history-item').length).toBe(1);
 		});
 
+		it("shows yesterday's day and night air temperature and their difference", async () => {
+			const services = createMockServices();
+			const yesterday = (hours: number) => new Date(2026, 10, 6, hours).toISOString();
+			// Without a position the day is 06:00–16:00: night 12 and 14, day 24 and 26.
+			services.telemetry.getDeviceDataWithinRange.mockResolvedValue([
+				{ created_at: yesterday(21), air_temperature_c: 14, temperature_c: 19 },
+				{ created_at: yesterday(14), air_temperature_c: 26, temperature_c: 19.2 },
+				{ created_at: yesterday(10), air_temperature_c: 24, temperature_c: 18.9 },
+				{ created_at: yesterday(3), air_temperature_c: 12, temperature_c: 18.8 }
+			] as never);
+			const target = render(
+				{ ...lightBoardAt(new Date(2026, 10, 7, 10, 30)), crop: TOMATO },
+				undefined,
+				services
+			);
+
+			await expect.poll(() => target.querySelectorAll('.cw-ab__dn').length).toBe(1);
+			const cell = target.querySelector('.cw-ab__dn')?.closest('.cw-ab__metric');
+			expect(cell?.querySelector('.cw-ab__metric-label')?.textContent).toBe(
+				m.sensor_air_temperature()
+			);
+			const row = cell?.querySelector('.cw-ab__dn') as HTMLElement;
+			expect(row.querySelector('.cw-ab__dn-period')?.textContent).toBe(
+				m.cwui_above_below_yesterday()
+			);
+			expect(
+				[...row.querySelectorAll('.cw-ab__dn-number')].map((number) => number.textContent)
+			).toEqual([fixed(25, 1), fixed(13, 1)]);
+			expect(row.querySelector('.cw-ab__dn-difference')?.textContent).toBe(
+				`${formatCwNumber(12, { decimals: 1, signed: true, locale: getIntlLocale() })}${resolveDisplayUnit('air_temperature_c')}`
+			);
+			expect(row.textContent).toContain(m.cwui_above_below_day_night_difference());
+		});
+
 		it("judges today's DLI once the day's light is over", () => {
 			const target = render({ ...lightBoardAt(new Date(2026, 10, 7, 21, 0)), crop: TOMATO });
 

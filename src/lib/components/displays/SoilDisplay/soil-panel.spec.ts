@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CropTargetDto, CropTypeDetailDto, PreferencesDto } from '#lib/api/api.dtos.ts';
+import { daylightHours } from '#lib/agronomy/light-targets.ts';
 import { formatDateTime } from '#lib/i18n/format.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { convertSensorValue, resolveDisplayUnit } from '#lib/units/index.ts';
@@ -178,6 +179,111 @@ describe('buildSoilPanel', () => {
 		// pH has no target for this crop.
 		expect(ground[3].target).toBeUndefined();
 		expect(ground[3].note).toBeUndefined();
+	});
+});
+
+describe("buildSoilPanel: yesterday's day and night", () => {
+	/** Local times, so the test holds in any time zone. */
+	const at = (day: number, hours: number) => new Date(2026, 10, day, hours).toISOString();
+	const clock = (hours: number) =>
+		formatDateTime(new Date(2026, 10, 7, hours), { hour: '2-digit', minute: '2-digit' });
+	const yesterdayRows = toSoilRows([
+		{ created_at: at(6, 22), air_temperature_c: 1 }, // the day before: ignored
+		{ created_at: at(7, 3), air_temperature_c: 14, temperature_c: 18 },
+		{ created_at: at(7, 10), air_temperature_c: 24, temperature_c: 18.5 },
+		{ created_at: at(7, 14), air_temperature_c: 26, temperature_c: 19 },
+		{ created_at: at(7, 21), air_temperature_c: 16, temperature_c: 18.7 },
+		{ created_at: at(8, 1), air_temperature_c: 3 } // today: ignored
+	]);
+	const yesterday = {
+		rows: yesterdayRows,
+		start: new Date(2026, 10, 7).getTime(),
+		end: new Date(2026, 10, 8).getTime(),
+		coordinates: null
+	};
+	const toF = (value: number) => convertSensorValue('air_temperature_c', value, FAHRENHEIT);
+
+	it("adds them to air temperature only, in the user units, with the crop's day and night targets", () => {
+		const { air, ground } = buildSoilPanel({
+			rows: ROWS,
+			latest: latestOf(),
+			crop: TOMATO,
+			period: 'day',
+			preferences: FAHRENHEIT,
+			yesterday
+		});
+
+		// Without coordinates the day is 06:00–16:00.
+		expect(air[0].dayNight).toEqual({
+			day: toF(25),
+			night: toF(15),
+			daylight: m.soil_panel_daylight_assumed({ hours: `${clock(6)}–${clock(16)}` }),
+			dayTarget: { min: toF(12), optimalMin: toF(20), optimalMax: toF(25), max: toF(35) },
+			nightTarget: { min: toF(12), optimalMin: toF(13), optimalMax: toF(18), max: null }
+		});
+		// Soil temperature lags the air by hours: no day / night row there.
+		expect([...air.slice(1), ...ground].some((metric) => 'dayNight' in metric)).toBe(false);
+	});
+
+	it('names the sun hours at the location and has no targets without a crop', () => {
+		const miyazaki = { lat: 32.16, long: 131.5 };
+		const { air } = buildSoilPanel({
+			rows: ROWS,
+			latest: latestOf(),
+			crop: null,
+			period: 'day',
+			yesterday: { ...yesterday, coordinates: miyazaki }
+		});
+
+		const sunUp = daylightHours(new Date(yesterday.start), miyazaki);
+		const time = (date: Date) => formatDateTime(date, { hour: '2-digit', minute: '2-digit' });
+		expect(air[0].dayNight).toMatchObject({
+			daylight: sunUp
+				? m.soil_panel_daylight({ hours: `${time(sunUp.start)}–${time(sunUp.end)}` })
+				: undefined,
+			dayTarget: null,
+			nightTarget: null
+		});
+
+		// Polar night: no daylight hours to name, and every reading is a night one.
+		const polar = buildSoilPanel({
+			rows: ROWS,
+			latest: latestOf(),
+			crop: null,
+			period: 'night',
+			yesterday: { ...yesterday, coordinates: { lat: 89, long: 0 } }
+		});
+		expect(polar.air[0].dayNight).toEqual({
+			day: null,
+			night: (14 + 24 + 26 + 16) / 4,
+			daylight: undefined,
+			dayTarget: null,
+			nightTarget: null
+		});
+	});
+
+	it('keeps a side without readings empty, and has no row without any reading of yesterday', () => {
+		const nightOnly = toSoilRows([{ created_at: at(7, 22), air_temperature_c: 12.5 }]);
+		const withNightOnly = buildSoilPanel({
+			rows: ROWS,
+			latest: latestOf(),
+			crop: null,
+			period: 'night',
+			yesterday: { ...yesterday, rows: nightOnly }
+		});
+		expect(withNightOnly.air[0].dayNight).toMatchObject({ day: null, night: 12.5 });
+
+		const otherDays = toSoilRows([{ created_at: at(5, 12), air_temperature_c: 20 }]);
+		for (const input of [{ ...yesterday, rows: otherDays }, null, undefined]) {
+			const { air } = buildSoilPanel({
+				rows: ROWS,
+				latest: latestOf(),
+				crop: null,
+				period: 'day',
+				yesterday: input
+			});
+			expect(air[0]).not.toHaveProperty('dayNight');
+		}
 	});
 });
 

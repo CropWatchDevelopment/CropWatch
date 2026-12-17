@@ -1,10 +1,13 @@
 import type {
+	CwAboveBelowDayNight,
 	CwAboveBelowLight,
 	CwAboveBelowMetric,
 	CwAboveBelowTarget
 } from '@cropwatchdevelopment/cwui';
 import type { CropTargetDto, CropTypeDetailDto, PreferencesDto } from '#lib/api/api.dtos.ts';
 import { cropTarget, type DayPeriod } from '#lib/agronomy/crop-targets.ts';
+import { daylightHours, isDaylight } from '#lib/agronomy/light-targets.ts';
+import type { Coordinates } from '#lib/agronomy/solar.ts';
 import { formatDateTime } from '#lib/i18n/format.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
@@ -13,7 +16,13 @@ import {
 	resolveDisplayUnit
 } from '#lib/units/index.ts';
 import { formatBand, hasBounds } from './soil-crop-targets';
-import { fieldSeries, type LatestReading, type SoilField, type SoilRow } from './soil-readings';
+import {
+	dayNightAverages,
+	fieldSeries,
+	type LatestReading,
+	type SoilField,
+	type SoilRow
+} from './soil-readings';
 
 /** One reading of the soil board's above / below ground panel. */
 interface PanelReading {
@@ -31,6 +40,12 @@ interface PanelReading {
 	 * target the sensor can be compared with (soil EC → the 1:5 extract).
 	 */
 	referenceMetric?: string;
+	/**
+	 * Shows yesterday's day and night averages and their difference: for air
+	 * temperature, the grower's DIF. (Soil temperature lags the air by hours,
+	 * so its day / night split says little.)
+	 */
+	dayNight?: boolean;
 }
 
 const AIR: PanelReading[] = [
@@ -39,7 +54,8 @@ const AIR: PanelReading[] = [
 		key: 'air_temperature',
 		metric: 'air_temperature',
 		label: () => m.sensor_air_temperature(),
-		decimals: 1
+		decimals: 1,
+		dayNight: true
 	},
 	{
 		field: 'air_humidity',
@@ -84,6 +100,18 @@ const GROUND: PanelReading[] = [
 	{ field: 'ph', key: 'soil_ph', metric: 'soil_ph', label: () => m.rule_subject_ph(), decimals: 1 }
 ];
 
+/** Yesterday's readings, for the day / night averages. */
+export interface SoilPanelYesterday {
+	/** Readings that cover yesterday; other days' readings are ignored. */
+	rows: SoilRow[];
+	/** Yesterday's local midnight (ms). */
+	start: number;
+	/** Today's local midnight (ms). */
+	end: number;
+	/** The location, for sunrise and sunset; without it the day is 06:00–16:00. */
+	coordinates: Coordinates | null;
+}
+
 export interface SoilPanelInput {
 	/** The range's readings, oldest first. */
 	rows: SoilRow[];
@@ -92,6 +120,8 @@ export interface SoilPanelInput {
 	crop: CropTypeDetailDto | null;
 	period: DayPeriod;
 	preferences?: PreferencesDto | null;
+	/** Yesterday's readings; the day / night row is left out without them. */
+	yesterday?: SoilPanelYesterday | null;
 }
 
 /** A crop target in the user's units (conversions keep the order of the bounds). */
@@ -108,18 +138,59 @@ function toDisplayTarget(
 	};
 }
 
+/**
+ * Yesterday's averages while the sun was up and while it was down, in the
+ * user's units, with the daylight hours and the crop's day and night targets
+ * for the tooltips. Null when yesterday has no reading of the field.
+ */
+function yesterdayDayNight(
+	reading: PanelReading,
+	yesterday: SoilPanelYesterday,
+	crop: CropTypeDetailDto | null,
+	convert: (value: number) => number
+): CwAboveBelowDayNight | null {
+	const { rows, start, end, coordinates } = yesterday;
+	const averages = dayNightAverages(rows, reading.field, start, end, (time) =>
+		isDaylight(time, coordinates)
+	);
+	if (averages.day === null && averages.night === null) return null;
+
+	const clock = (time: Date) => formatDateTime(time, { hour: '2-digit', minute: '2-digit' });
+	const sunUp = daylightHours(new Date(start), coordinates);
+	const hours = sunUp ? `${clock(sunUp.start)}–${clock(sunUp.end)}` : null;
+	const target = (targetPeriod: DayPeriod) => {
+		const own = crop ? cropTarget(crop, reading.metric, targetPeriod) : null;
+		return hasBounds(own) ? toDisplayTarget(own, convert) : null;
+	};
+	return {
+		day: averages.day === null ? null : convert(averages.day),
+		night: averages.night === null ? null : convert(averages.night),
+		daylight:
+			hours === null
+				? undefined
+				: coordinates
+					? m.soil_panel_daylight({ hours })
+					: m.soil_panel_daylight_assumed({ hours }),
+		dayTarget: target('day'),
+		nightTarget: target('night')
+	};
+}
+
 function toMetric(reading: PanelReading, input: SoilPanelInput): CwAboveBelowMetric {
-	const { rows, latest, crop, period, preferences } = input;
+	const { rows, latest, crop, period, preferences, yesterday } = input;
 	const convert = (value: number) => convertSensorValue(reading.field, value, preferences);
 	const unit = resolveDisplayUnit(reading.field, preferences);
 	const current = latest[reading.field]?.value;
+	const dayNight =
+		reading.dayNight && yesterday ? yesterdayDayNight(reading, yesterday, crop, convert) : null;
 	const metric: CwAboveBelowMetric = {
 		key: reading.key,
 		label: reading.label(),
 		unit,
 		decimals: reading.decimals,
 		data: fieldSeries(rows, reading.field, convert),
-		current: current === undefined ? null : convert(current)
+		current: current === undefined ? null : convert(current),
+		...(dayNight ? { dayNight } : {})
 	};
 	if (!crop) return metric;
 

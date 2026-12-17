@@ -191,7 +191,11 @@ export function cwAboveBelowChartLabels(): CwAboveBelowChartLabels {
 		statusLow: m.soil_target_status_low(),
 		statusOptimal: m.soil_target_status_optimal(),
 		statusHigh: m.soil_target_status_high(),
-		statusTooHigh: m.soil_target_status_too_high()
+		statusTooHigh: m.soil_target_status_too_high(),
+		yesterday: m.cwui_above_below_yesterday(),
+		dayAverage: m.cwui_above_below_day_average(),
+		nightAverage: m.cwui_above_below_night_average(),
+		dayNightDifference: m.cwui_above_below_day_night_difference()
 	};
 }
 

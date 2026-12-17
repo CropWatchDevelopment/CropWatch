@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	DLI_MAX_GAP_MS,
 	dailyDli,
+	dayNightAverages,
 	dliToday,
 	previousDays,
 	fieldSeries,
@@ -215,6 +216,47 @@ describe('previousDays', () => {
 		expect(previousDays(new Date(2026, 10, 7, 14, 30), 7)).toEqual({
 			start: new Date(2026, 9, 31),
 			end: new Date(2026, 10, 7)
+		});
+	});
+});
+
+describe('dayNightAverages', () => {
+	/** Local times, so the test holds in any time zone. */
+	const at = (day: number, hours: number) => new Date(2026, 10, day, hours).toISOString();
+	const fallbackDay = (time: Date) => time.getHours() >= 6 && time.getHours() < 16;
+	const rows = toSoilRows([
+		{ created_at: at(6, 23), air_temperature_c: 2 }, // the day before
+		{ created_at: at(7, 0), air_temperature_c: 13 },
+		{ created_at: at(7, 3), air_temperature_c: 11, temperature_c: 18 },
+		{ created_at: at(7, 9), air_temperature_c: 22 },
+		{ created_at: at(7, 12), air_temperature_c: null, temperature_c: 19 }, // a lost frame
+		{ created_at: at(7, 14), air_temperature_c: 26 },
+		{ created_at: at(7, 21), air_temperature_c: 15 },
+		{ created_at: 'not a date', air_temperature_c: 40 },
+		{ created_at: at(8, 0), air_temperature_c: 30 } // the next midnight is the next day
+	]);
+	const from = new Date(2026, 10, 7).getTime();
+	const to = new Date(2026, 10, 8).getTime();
+
+	it('averages each side of the day separately, inside the window only', () => {
+		expect(dayNightAverages(rows, 'air_temperature_c', from, to, fallbackDay)).toEqual({
+			day: 24,
+			night: 13
+		});
+		expect(dayNightAverages(rows, 'temperature_c', from, to, fallbackDay)).toEqual({
+			day: 19,
+			night: 18
+		});
+	});
+
+	it('leaves a side without readings empty', () => {
+		expect(dayNightAverages(rows, 'air_temperature_c', from, to, () => false)).toEqual({
+			day: null,
+			night: (13 + 11 + 22 + 26 + 15) / 5
+		});
+		expect(dayNightAverages(rows, 'ppfd', from, to, fallbackDay)).toEqual({
+			day: null,
+			night: null
 		});
 	});
 });

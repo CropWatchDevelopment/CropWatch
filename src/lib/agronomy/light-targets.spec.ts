@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	dayLightProfile,
+	daylightHours,
 	isDaylight,
 	lightEndsAt,
 	lightShareBetween,
@@ -141,5 +142,52 @@ describe('lightEndsAt', () => {
 			'2026-11-08T08:21:00.000Z'
 		);
 		expect(lightEndsAt(new Date(2026, 10, 8, 15, 20), null)).toEqual(new Date(2026, 10, 8, 16, 0));
+	});
+});
+
+describe('daylightHours', () => {
+	const MINUTE = 60_000;
+
+	it('is the fallback window without coordinates', () => {
+		expect(daylightHours(new Date(2026, 10, 7, 21, 30), null)).toEqual({
+			start: new Date(2026, 10, 7, 6),
+			end: new Date(2026, 10, 7, 16)
+		});
+	});
+
+	it('runs from sunrise to sunset on the equator under the local meridian', () => {
+		// A longitude whose solar noon falls near local noon in the test's own time
+		// zone, so the test holds wherever it runs. On the equator the sun is up ~12 h.
+		const day = new Date(2026, 2, 20, 12);
+		const meridian = { lat: 0, long: (-day.getTimezoneOffset() / 60) * 15 };
+		const hours = daylightHours(day, meridian);
+		expect(hours).not.toBeNull();
+		const { start, end } = hours as { start: Date; end: Date };
+		// The equation of time and the sun's radius move these by under half an hour.
+		expect(Math.abs(start.getTime() - new Date(2026, 2, 20, 6).getTime())).toBeLessThan(
+			30 * MINUTE
+		);
+		expect(Math.abs(end.getTime() - new Date(2026, 2, 20, 18).getTime())).toBeLessThan(30 * MINUTE);
+		// Exactly a sunrise and a sunset: dark the minute before and the minute after.
+		expect(isDaylight(new Date(start.getTime() - MINUTE / 2), meridian)).toBe(false);
+		expect(isDaylight(new Date(start.getTime() + MINUTE / 2), meridian)).toBe(true);
+		expect(isDaylight(new Date(end.getTime() - MINUTE / 2), meridian)).toBe(true);
+		expect(isDaylight(new Date(end.getTime() + MINUTE / 2), meridian)).toBe(false);
+	});
+
+	it('is null when the date holds two stretches of daylight, or none', () => {
+		// The opposite meridian: the sun is up around local midnight, so the date
+		// has a morning stretch and an evening one.
+		const day = new Date(2026, 2, 20, 12);
+		const antimeridian = { lat: 0, long: (-day.getTimezoneOffset() / 60) * 15 + 180 };
+		expect(daylightHours(day, antimeridian)).toBeNull();
+		expect(daylightHours(new Date(2026, 11, 21, 12), { lat: 89, long: 0 })).toBeNull();
+	});
+
+	it('is the whole date under the midnight sun', () => {
+		expect(daylightHours(new Date(2026, 5, 21, 12), { lat: 89, long: 0 })).toEqual({
+			start: new Date(2026, 5, 21),
+			end: new Date(2026, 5, 22)
+		});
 	});
 });

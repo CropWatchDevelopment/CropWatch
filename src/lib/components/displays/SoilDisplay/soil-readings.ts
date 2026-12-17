@@ -120,6 +120,37 @@ export function dliToday(
 	return dliBetween(ppfdPoints, startOfDay.getTime(), now.getTime());
 }
 
+/** A field's averages while the sun was up and while it was down. */
+export interface DayNightAverages {
+	day: number | null;
+	night: number | null;
+}
+
+/**
+ * The mean of a field's readings from `from` up to `to` (ms, `to` excluded),
+ * split by `isDay`. A side without readings is null.
+ */
+export function dayNightAverages(
+	rows: SoilRow[],
+	field: SoilField,
+	from: number,
+	to: number,
+	isDay: (time: Date) => boolean
+): DayNightAverages {
+	const day = { sum: 0, count: 0 };
+	const night = { sum: 0, count: 0 };
+	for (const row of rows) {
+		const value = row[field];
+		const time = Date.parse(row.created_at);
+		if (value === null || !Number.isFinite(time) || time < from || time >= to) continue;
+		const side = isDay(new Date(time)) ? day : night;
+		side.sum += value;
+		side.count += 1;
+	}
+	const mean = ({ sum, count }: { sum: number; count: number }) => (count > 0 ? sum / count : null);
+	return { day: mean(day), night: mean(night) };
+}
+
 /** A local calendar day as YYYY-MM-DD. */
 function localDateKey(day: Date): string {
 	const month = String(day.getMonth() + 1).padStart(2, '0');

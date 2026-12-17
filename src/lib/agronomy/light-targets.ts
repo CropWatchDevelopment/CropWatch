@@ -119,6 +119,32 @@ export function isDaylight(now: Date, coordinates: Coordinates | null): boolean 
 	return sunlightWeight(now, coordinates) > 0;
 }
 
+/**
+ * The daylight hours of `day`'s local date, to the minute: from sunrise to
+ * sunset at the location, or the fallback window (06:00–16:00). Null on a day
+ * without sun (polar night), and when the date holds two stretches of daylight
+ * (a browser whose time zone is far from the location's).
+ */
+export function daylightHours(
+	day: Date,
+	coordinates: Coordinates | null
+): { start: Date; end: Date } | null {
+	const midnight = new Date(day);
+	midnight.setHours(0, 0, 0, 0);
+	const next = new Date(midnight);
+	next.setDate(next.getDate() + 1);
+	let start: number | null = null;
+	let end: number | null = null;
+	// Each minute counts as daylight when its middle is.
+	for (let t = midnight.getTime(); t < next.getTime(); t += 60_000) {
+		if (!isDaylight(new Date(t + 30_000), coordinates)) continue;
+		if (end !== null && end !== t) return null; // daylight again after dark
+		start ??= t;
+		end = t + 60_000;
+	}
+	return start === null || end === null ? null : { start: new Date(start), end: new Date(end) };
+}
+
 /** When the day's light ends: the next sunset, or the end of the fallback window. */
 export function lightEndsAt(now: Date, coordinates: Coordinates | null): Date | null {
 	if (coordinates) return nextSunset(now, coordinates);
