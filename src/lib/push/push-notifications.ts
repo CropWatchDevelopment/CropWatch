@@ -91,8 +91,8 @@ function setStoredToken(token: string): void {
 
 async function getMessaging() {
 	const [{ initializeApp, getApps, getApp }, messagingModule] = await Promise.all([
-		import('firebase/app'),
-		import('firebase/messaging')
+		import('@firebase/app'),
+		import('@firebase/messaging')
 	]);
 
 	const { apiKey, authDomain, projectId, messagingSenderId, appId } = readFirebaseConfig();

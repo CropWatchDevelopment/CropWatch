@@ -37,12 +37,12 @@ const firebase = vi.hoisted(() => ({
 	getToken: vi.fn(),
 	onMessage: vi.fn()
 }));
-vi.mock('firebase/app', () => ({
+vi.mock('@firebase/app', () => ({
 	initializeApp: firebase.initializeApp,
 	getApps: () => firebase.apps,
 	getApp: firebase.getApp
 }));
-vi.mock('firebase/messaging', () => ({
+vi.mock('@firebase/messaging', () => ({
 	getMessaging: firebase.getMessaging,
 	getToken: firebase.getToken,
 	onMessage: firebase.onMessage

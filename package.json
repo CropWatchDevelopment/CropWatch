@@ -61,7 +61,6 @@
 		"overrides": {
 			"esbuild@<0.28.1": ">=0.28.1",
 			"cookie@<0.7.0": "^0.7.0",
-			"@grpc/grpc-js@<1.14.5": "1.14.5",
 			"tar@<8.0.2": "^8.0.2",
 			"uri-js": "npm:fast-uri@^3.1.9"
 		}
@@ -69,8 +68,9 @@
 	"dependencies": {
 		"@cropwatchdevelopment/cwui": "0.1.124",
 		"@cropwatchdevelopment/qr-scanner": "0.1.0",
+		"@firebase/app": "0.16.7",
+		"@firebase/messaging": "0.13.3",
 		"@supabase/supabase-js": "^2.119.2",
-		"firebase": "^13.4.0",
 		"maplibre-gl": "6.19.0"
 	}
 }
