@@ -66,6 +66,10 @@ describe('auth confirm endpoint', () => {
 			'https://evil.example/phish',
 			'//evil.example/phish',
 			'/\\evil.example/phish',
+			'/.//evil.example/phish',
+			'/..//evil.example/phish',
+			'/%2e//evil.example/phish',
+			'https://app.test//evil.example/phish',
 			'javascript:alert(1)'
 		]) {
 			const { location } = await run(
