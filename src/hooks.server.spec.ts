@@ -1,7 +1,7 @@
 import { isRedirect, type RequestEvent } from '@sveltejs/kit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeFetch, jsonResponse } from '#lib/testing/http.ts';
-import { handleError, originalHandle, paraglideHandle } from './hooks.server';
+import { SECURITY_HEADERS, handleError, originalHandle, paraglideHandle } from './hooks.server';
 
 function encode(value: unknown): string {
 	return Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -300,6 +300,80 @@ describe('originalHandle', () => {
 		).toBe('application/json');
 		const bare = await run(new Response(null, { status: 204 }));
 		expect(bare.headers.get('content-type')).toBeNull();
+	});
+
+	describe('security headers (#523)', () => {
+		const run = async (response: Response, path = '/') => {
+			const { requestEvent } = event(path, jwt(3600));
+			return originalHandle({ event: requestEvent, resolve: async () => response });
+		};
+
+		it('adds every security header to pages, data responses and empty responses', async () => {
+			for (const response of [
+				html(),
+				new Response('{}', { headers: { 'content-type': 'application/json' } }),
+				new Response(null, { status: 204 })
+			]) {
+				const { headers } = await run(response);
+				for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+					expect(headers.get(name), name).toBe(value);
+				}
+			}
+		});
+
+		it('also covers public pages served without a session', async () => {
+			const { requestEvent } = event('/auth/login');
+			const response = await originalHandle({ event: requestEvent, resolve: async () => html() });
+
+			expect(response.headers.get('x-frame-options')).toBe('DENY');
+			expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+		});
+
+		it('refuses framing, sniffing and full referrers, and allows only the features the app uses', () => {
+			expect(SECURITY_HEADERS['content-security-policy']).toBe("frame-ancestors 'none'");
+			expect(SECURITY_HEADERS['x-frame-options']).toBe('DENY');
+			expect(SECURITY_HEADERS['x-content-type-options']).toBe('nosniff');
+			expect(SECURITY_HEADERS['referrer-policy']).toBe('strict-origin-when-cross-origin');
+			expect(SECURITY_HEADERS['permissions-policy']).toContain('camera=(self)');
+			expect(SECURITY_HEADERS['permissions-policy']).toContain('geolocation=(self)');
+			expect(SECURITY_HEADERS['permissions-policy']).toContain('microphone=()');
+		});
+
+		it('keeps a value an endpoint set itself', async () => {
+			const { headers } = await run(
+				new Response('{}', {
+					headers: { 'content-type': 'application/json', 'referrer-policy': 'no-referrer' }
+				})
+			);
+
+			expect(headers.get('referrer-policy')).toBe('no-referrer');
+			expect(headers.get('x-content-type-options')).toBe('nosniff');
+		});
+
+		it('keeps the status, the body and every set-cookie header', async () => {
+			const original = new Headers({ 'content-type': 'application/json' });
+			original.append('set-cookie', 'jwt=a; Path=/; HttpOnly');
+			original.append('set-cookie', 'jwt_refresh=b; Path=/; HttpOnly');
+
+			const response = await run(new Response('{"ok":true}', { status: 201, headers: original }));
+
+			expect(response.status).toBe(201);
+			expect(await response.json()).toEqual({ ok: true });
+			expect(response.headers.getSetCookie()).toEqual([
+				'jwt=a; Path=/; HttpOnly',
+				'jwt_refresh=b; Path=/; HttpOnly'
+			]);
+		});
+
+		it('works on a response whose headers cannot be changed', async () => {
+			const immutable = Response.redirect('https://app.test/elsewhere', 302);
+
+			const response = await run(immutable);
+
+			expect(response.status).toBe(302);
+			expect(response.headers.get('location')).toBe('https://app.test/elsewhere');
+			expect(response.headers.get('x-frame-options')).toBe('DENY');
+		});
 	});
 });
 
