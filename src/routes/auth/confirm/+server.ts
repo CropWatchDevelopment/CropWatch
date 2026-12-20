@@ -1,5 +1,6 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { redirect } from '@sveltejs/kit';
+import { sameOriginPath } from '#lib/utils/auth-redirect.ts';
 import type { RequestHandler } from './$types';
 
 const DEFAULT_NEXT = '/auth/login';
@@ -7,19 +8,11 @@ const DEFAULT_NEXT = '/auth/login';
 /**
  * Where to continue after a verified email link: `next` as a path on this site.
  * Anything that resolves to another origin (`https://evil.example`,
- * `//evil.example`, `/\evil.example`, `javascript:`…) falls back, so the link
- * can never be used as an open redirect.
+ * `//evil.example`, `/\evil.example`, `/.//evil.example`, `javascript:`…)
+ * falls back, so the link can never be used as an open redirect.
  */
 function nextPath(next: string | null, url: URL): string {
-	if (!next) return DEFAULT_NEXT;
-	try {
-		const target = new URL(next, url.origin);
-		return target.origin === url.origin
-			? `${target.pathname}${target.search}${target.hash}`
-			: DEFAULT_NEXT;
-	} catch {
-		return DEFAULT_NEXT;
-	}
+	return (next && sameOriginPath(next, url.origin)) || DEFAULT_NEXT;
 }
 
 export const GET: RequestHandler = async ({ url, cookies, locals }) => {
