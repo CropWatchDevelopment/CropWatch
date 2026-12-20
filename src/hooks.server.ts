@@ -41,26 +41,40 @@ export const originalHandle: Handle = async ({ event, resolve }) => {
 
 	const response = await resolve(event);
 
-	return ensureHtmlCharset(response);
+	return finalizeHeaders(response);
 };
 
-const ensureHtmlCharset = (response: Response): Response => {
-	const contentType = response.headers.get('content-type');
+/**
+ * Standard security headers on every response the app renders or serves (#523).
+ * An endpoint that sets one of them itself keeps its own value.
+ *
+ * HSTS is not here: Vercel already sends it on every domain. There is no
+ * script or style CSP yet, only `frame-ancestors`, so no other site can frame
+ * the app (clickjacking) and nothing the pages load is affected.
+ */
+export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
+	'content-security-policy': "frame-ancestors 'none'",
+	'x-frame-options': 'DENY',
+	'x-content-type-options': 'nosniff',
+	'referrer-policy': 'strict-origin-when-cross-origin',
+	// Camera: the device QR scanner. Geolocation: a location's "use my position".
+	'permissions-policy': 'camera=(self), geolocation=(self), microphone=(), payment=(), usb=()'
+};
 
-	if (!contentType) {
-		return response;
-	}
-
-	const isHtml = contentType.toLowerCase().includes('text/html');
-	const hasCharset = contentType.toLowerCase().includes('charset=');
-
-	if (!isHtml || hasCharset) {
-		return response;
-	}
-
+/** Adds the security headers, and a UTF-8 charset to HTML that lacks one. */
+const finalizeHeaders = (response: Response): Response => {
 	const headers = new Headers(response.headers);
-	headers.set('content-type', `${contentType}; charset=utf-8`);
 
+	for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+		if (!headers.has(name)) headers.set(name, value);
+	}
+
+	const contentType = headers.get('content-type')?.toLowerCase();
+	if (contentType?.includes('text/html') && !contentType.includes('charset=')) {
+		headers.set('content-type', `${headers.get('content-type')}; charset=utf-8`);
+	}
+
+	// A copy, because a response from `fetch` has immutable headers.
 	return new Response(response.body, {
 		status: response.status,
 		statusText: response.statusText,
