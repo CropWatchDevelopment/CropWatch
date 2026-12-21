@@ -133,15 +133,19 @@ async function registerPushServiceWorker(): Promise<ServiceWorkerRegistration> {
  * requires it, Chrome strongly prefers it). Resolves false when permission
  * isn't granted.
  *
+ * It asks before awaiting anything: the browser shows the prompt only shortly
+ * after the tap, and installing the push worker on a first enable (download,
+ * install, activate) can take longer than that, so iOS would skip the prompt.
+ *
  * @param push - The browser services' push repository (it sends the current session token).
  */
 export async function enablePush(push: PushRepository): Promise<boolean> {
 	if (!isPushSupported()) return false;
 
-	const registration = await registerPushServiceWorker();
-
 	const permission = await Notification.requestPermission();
 	if (permission !== 'granted') return false;
+
+	const registration = await registerPushServiceWorker();
 
 	const { messaging, messagingModule } = await getMessaging();
 	const token = await messagingModule.getToken(messaging, {
