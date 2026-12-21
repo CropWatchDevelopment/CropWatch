@@ -24,6 +24,32 @@ ignore:
           own config, never user input. Not in the production dependency tree.
         expires: 2027-01-14T00:00:00.000Z
         created: 2026-10-14T04:18:54.246Z
+  SNYK-JS-PICOMATCH-23050693:
+    - '*':
+        reason: >-
+          No fixed picomatch release (fix merged upstream, unpublished).
+          Dev/build-only: reached via Vite, tinyglobby and Paraglide, which
+          glob our own source files, never user input. Not in the production
+          dependency tree.
+        expires: 2027-01-17T00:00:00.000Z
+        created: 2026-12-17T09:00:00.000Z
+  SNYK-JS-NODEFETCH-23982455:
+    - '@sveltejs/adapter-vercel > *':
+        reason: >-
+          No fixed node-fetch release. Dev/build-only: reached via
+          adapter-vercel > @vercel/nft > @mapbox/node-pre-gyp, which only
+          uses it in its install/publish commands; our build never runs them.
+        expires: 2027-01-17T00:00:00.000Z
+        created: 2026-12-17T09:00:00.000Z
+  SNYK-JS-PROTOBUFJS-23786811:
+    - 'firebase > *':
+        reason: >-
+          No fixed protobufjs release. Reached only via Firestore inside the
+          firebase package; the app imports firebase/app and
+          firebase/messaging only, so Firestore and protobufjs are never
+          bundled or run.
+        expires: 2027-01-17T00:00:00.000Z
+        created: 2026-12-17T09:00:00.000Z
 patch: {}
 # Snyk Code skips test code: the e2e harness talks to a local mock server with
 # a fake login and fake reCAPTCHA keys (capture-pwa-screenshots.mjs signs in

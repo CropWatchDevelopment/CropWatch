@@ -6,6 +6,7 @@ import {
 	readLoginReason,
 	readRedirectPath,
 	readRedirectPathFromUrl,
+	sameOriginPath,
 	sanitizeRedirectPath,
 	withRedirectParam,
 	type LoginReason
@@ -51,9 +52,58 @@ describe('sanitizeRedirectPath', () => {
 		expect(sanitizeRedirectPath('http://[', '/fallback')).toBe('/fallback');
 	});
 
+	// Each of these parses to `//evil.com` (or `/\evil.com`), which a browser
+	// sends to evil.com: the check must run after parsing, not before (#522).
+	it.each([
+		'/.//evil.com',
+		'/..//evil.com',
+		'/%2e//evil.com',
+		'/%2E%2E//evil.com',
+		'/a/..//evil.com',
+		'/./\\evil.com',
+		'/.\\/evil.com',
+		'https://cropwatch.local//evil.com',
+		'  /.//evil.com  ',
+		'\t//evil.com',
+		'/\t/evil.com'
+	])('rejects %j, which resolves to another site', (value) => {
+		expect(sanitizeRedirectPath(value, '/fallback')).toBe('/fallback');
+	});
+
+	it('keeps unusual forms that still resolve to a path on the site', () => {
+		expect(sanitizeRedirectPath('/a/./b')).toBe('/a/b');
+		expect(sanitizeRedirectPath('/a/../b?x=1')).toBe('/b?x=1');
+		expect(sanitizeRedirectPath('/%2F/evil.com')).toBe('/%2F/evil.com');
+		expect(sanitizeRedirectPath('/;//evil.com')).toBe('/;//evil.com');
+		expect(sanitizeRedirectPath('/#//evil.com')).toBe('/#//evil.com');
+		expect(sanitizeRedirectPath('/?next=//evil.com')).toBe('/?next=//evil.com');
+	});
+
+	it('still refuses the auth pages when dot segments lead there', () => {
+		expect(sanitizeRedirectPath('/x/../auth/login', '/fallback')).toBe('/fallback');
+		expect(sanitizeRedirectPath('/./auth/accept-terms', '/fallback')).toBe('/fallback');
+	});
+
 	it('trims the value and resolves a relative path against the app root', () => {
 		expect(sanitizeRedirectPath('  /locations/8  ')).toBe('/locations/8');
 		expect(sanitizeRedirectPath('settings')).toBe('/settings');
+	});
+});
+
+describe('sameOriginPath', () => {
+	const origin = 'https://app.test';
+
+	it('returns the path, search and hash of a value on the origin', () => {
+		expect(sameOriginPath('/settings?tab=1#a', origin)).toBe('/settings?tab=1#a');
+		expect(sameOriginPath('https://app.test/settings', origin)).toBe('/settings');
+	});
+
+	it('returns null for another origin, a protocol-relative result, or a parse error', () => {
+		expect(sameOriginPath('https://evil.example/', origin)).toBeNull();
+		expect(sameOriginPath('http://app.test/', origin)).toBeNull();
+		expect(sameOriginPath('/.//evil.example', origin)).toBeNull();
+		expect(sameOriginPath('https://app.test//evil.example', origin)).toBeNull();
+		expect(sameOriginPath('http://[', origin)).toBeNull();
 	});
 });
 

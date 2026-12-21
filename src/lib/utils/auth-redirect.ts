@@ -15,6 +15,30 @@ function isLoginReason(value: string | null | undefined): value is LoginReason {
 	return typeof value === 'string' && LOGIN_REASONS.includes(value as LoginReason);
 }
 
+/** Pages a redirect must not return to: it would loop back into the auth flow. */
+const AUTH_LOOP_PATHS = ['/auth/login', '/auth/logout', '/auth/accept-terms'];
+
+/**
+ * `value` as a path on `origin`: the pathname, search and hash it resolves to,
+ * or null when a browser sent there would leave the site.
+ *
+ * The check runs on the parsed result, not on the raw value, because parsing
+ * can itself produce a protocol-relative path: `/.//evil.com`, `/..//evil.com`,
+ * `/%2e//evil.com` and `https://<origin>//evil.com` all resolve to
+ * `//evil.com`, which a browser sends to evil.com.
+ */
+export function sameOriginPath(value: string, origin: string): string | null {
+	try {
+		const url = new URL(value, origin);
+		if (url.origin !== origin) return null;
+
+		const path = `${url.pathname}${url.search}${url.hash}`;
+		return /^\/(?![/\\])/.test(path) ? path : null;
+	} catch {
+		return null;
+	}
+}
+
 export function sanitizeRedirectPath(
 	value: string | null | undefined,
 	fallback: string = ROOT_PATH
@@ -22,29 +46,14 @@ export function sanitizeRedirectPath(
 	if (typeof value !== 'string') return fallback;
 
 	const trimmed = value.trim();
-	if (!trimmed || trimmed.startsWith('//')) {
+	if (!trimmed) return fallback;
+
+	const path = sameOriginPath(trimmed, APP_ORIGIN);
+	if (!path || AUTH_LOOP_PATHS.some((loopPath) => path.startsWith(loopPath))) {
 		return fallback;
 	}
 
-	try {
-		const url = new URL(trimmed, APP_ORIGIN);
-		if (url.origin !== APP_ORIGIN || !url.pathname.startsWith('/')) {
-			return fallback;
-		}
-
-		const normalized = `${url.pathname}${url.search}${url.hash}`;
-		if (
-			normalized.startsWith('/auth/login') ||
-			normalized.startsWith('/auth/logout') ||
-			normalized.startsWith('/auth/accept-terms')
-		) {
-			return fallback;
-		}
-
-		return normalized || fallback;
-	} catch {
-		return fallback;
-	}
+	return path;
 }
 
 export function readRedirectPath(
