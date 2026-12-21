@@ -110,8 +110,15 @@ export function createSupabaseAuthGateway(
 				body: JSON.stringify({ password })
 			}),
 		verifyAccessToken: async (accessToken) => {
+			let client: SupabaseAuth;
 			try {
-				const { data, error } = await auth().getClaims(accessToken);
+				client = auth();
+			} catch (error) {
+				console.warn('Supabase is not configured; session token not verified:', error);
+				return { status: 'unavailable' };
+			}
+			try {
+				const { data, error } = await client.getClaims(accessToken);
 				if (data?.claims) return { status: 'valid', claims: data.claims as unknown as IJWT };
 				if (isAuthRetryableFetchError(error)) {
 					console.warn('Supabase Auth unreachable; session token not verified:', error.message);
@@ -119,8 +126,12 @@ export function createSupabaseAuthGateway(
 				}
 				return { status: 'invalid' };
 			} catch (error) {
-				console.warn('Session token verification failed to run:', error);
-				return { status: 'unavailable' };
+				// An unreachable Auth server comes back as `error` above and is never
+				// thrown. A throw means the token itself broke the check, such as an
+				// algorithm the project's signing key does not support, so its claims
+				// must not be trusted: "unavailable" would keep the session on them.
+				console.warn('Session token could not be verified; treating it as invalid:', error);
+				return { status: 'invalid' };
 			}
 		},
 		// The token endpoint directly, not auth.refreshSession(): the SDK retries an

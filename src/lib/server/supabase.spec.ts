@@ -97,6 +97,35 @@ describe('verifyAccessToken (asymmetric signing keys)', () => {
 		await expect(gateway.verifyAccessToken(token)).resolves.toEqual({ status: 'invalid' });
 		expect(fake.requests).toHaveLength(0);
 	});
+
+	// The published key id with an algorithm that key cannot check makes the SDK
+	// throw instead of returning an error. That must not read as "Auth unreachable",
+	// or the session hook would keep the session on the forged claims.
+	it.each([
+		['an algorithm the SDK does not know', 'PS256'],
+		['an algorithm that does not match the key', 'RS256']
+	])('rejects a token naming %s (%s) with the published key id', async (_label, alg) => {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const key = await signingKey();
+		const forged = [
+			encode({ alg, typ: 'JWT', kid: key.kid }),
+			encode(claims({ email: 'staff@cropwatch.test' })),
+			encode('not-a-signature')
+		].join('.');
+		const { gateway, fake } = gatewayOver(authServer([key.jwk]));
+
+		await expect(gateway.verifyAccessToken(forged)).resolves.toEqual({ status: 'invalid' });
+		expect(fake.requests.map((request) => request.url)).toEqual([JWKS_URL]);
+	});
+
+	it('reports "unavailable" when the signing keys cannot be fetched', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+		const key = await signingKey();
+		const token = await key.sign(claims());
+		const { gateway } = gatewayOver(() => Promise.reject(new TypeError('fetch failed')));
+
+		await expect(gateway.verifyAccessToken(token)).resolves.toEqual({ status: 'unavailable' });
+	});
 });
 
 describe('verifyAccessToken (legacy symmetric secret)', () => {
