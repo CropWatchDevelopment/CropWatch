@@ -20,7 +20,7 @@
 	import SAVE_ICON from '#lib/images/icons/save.svg';
 
 	type NotesCreateDialogProps = {
-		row: AirRow;
+		row: Pick<AirRow, 'created_at'>;
 		dev_eui: string;
 		onSaved?: (note: Note) => void | Promise<void>;
 	};

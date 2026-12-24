@@ -20,6 +20,8 @@ export type TelemetryRow = Record<string, unknown>;
 
 export interface TimeRangeOptions {
 	label: string;
+	/** For the weather station's segmented control. */
+	shortLabel: string;
 	value: RangeSelection;
 }
 
@@ -98,10 +100,26 @@ export function readRelayTelemetryRow(value: unknown): TelemetryRow | null {
 
 export function getRangeOptions(): TimeRangeOptions[] {
 	return [
-		{ label: m.devices_range_today_only(), value: DEFAULT_RANGE_SELECTION },
-		{ label: m.devices_range_last_hours({ hours: '24' }), value: 24 },
-		{ label: m.devices_range_last_hours({ hours: '48' }), value: 48 },
-		{ label: m.devices_range_last_hours({ hours: '72' }), value: 72 }
+		{
+			label: m.devices_range_today_only(),
+			shortLabel: m.devices_range_today_short(),
+			value: DEFAULT_RANGE_SELECTION
+		},
+		{
+			label: m.devices_range_last_hours({ hours: '24' }),
+			shortLabel: m.devices_range_hours_short({ hours: '24' }),
+			value: 24
+		},
+		{
+			label: m.devices_range_last_hours({ hours: '48' }),
+			shortLabel: m.devices_range_hours_short({ hours: '48' }),
+			value: 48
+		},
+		{
+			label: m.devices_range_last_hours({ hours: '72' }),
+			shortLabel: m.devices_range_hours_short({ hours: '72' }),
+			value: 72
+		}
 	];
 }
 

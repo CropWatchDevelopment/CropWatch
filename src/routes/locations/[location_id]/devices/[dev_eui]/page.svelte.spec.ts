@@ -155,6 +155,35 @@ describe('device page', () => {
 		);
 	});
 
+	it('opens a weather station on the last 24 hours, without the shared chart', async () => {
+		const rows = [
+			{ id: 2, created_at: at(-MINUTE), temperature_c: 10, humidity: 90 },
+			{ id: 1, created_at: at(-2 * MINUTE), temperature_c: 11, humidity: 91 }
+		];
+		services.telemetry.getDeviceDataWithinRange.mockResolvedValue(rows);
+		render(
+			pageData({
+				dataTable: 'cw_air_data',
+				device: device({
+					cw_device_type: { id: 8, name: 'Weather', model: 'S2120' }
+				} as Partial<DeviceDto>),
+				deviceData: rows
+			})
+		);
+		navigated();
+
+		const range = `[aria-label="${m.devices_range_label()}"] [aria-pressed="true"]`;
+		await vi.waitFor(() =>
+			expect(document.querySelector(range)?.textContent?.trim()).toBe(
+				m.devices_range_hours_short({ hours: '24' })
+			)
+		);
+		expect(document.querySelector('.weather-charts__title')?.textContent).toBe(
+			m.devices_range_last_hours({ hours: '24' })
+		);
+		expect(chart()).toBeNull();
+	});
+
 	it("loads today's readings once the page is shown and hands them to the display", async () => {
 		const rows = [
 			{ id: 2, created_at: at(-MINUTE), moisture: 31 },

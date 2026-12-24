@@ -2,7 +2,11 @@
 	import { AppPage } from '#lib/components/layout/index.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { getAppContext } from '#lib/appContext.svelte.ts';
-	import { isTrafficTable, resolveDisplayComponent } from '#lib/config/deviceTables.ts';
+	import {
+		isTrafficTable,
+		isWeatherStation,
+		resolveDisplayComponent
+	} from '#lib/config/deviceTables.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import {
@@ -42,7 +46,7 @@
 
 	let locationName = $derived(readLocationName(data.device));
 	let exportTimeZone = $derived(resolveExportTimeZone(data.device));
-	let DisplayComponent = $derived(resolveDisplayComponent(data.dataTable));
+	let DisplayComponent = $derived(resolveDisplayComponent(data.dataTable, data.device));
 	let controlsDisabled = $derived(!dashboard.authToken || !dashboard.devEui);
 	let isAirDevice = $derived(data.dataTable === 'cw_air_data');
 	let chartSeries = $derived.by(() => {
@@ -65,6 +69,7 @@
 	// via the chart legend.
 	let chartInitialHidden = $derived(isAirDevice ? [DEW_POINT_SERIES_ID] : []);
 	let isTrafficDevice = $derived(isTrafficTable(data.dataTable));
+	let weatherStation = $derived(isWeatherStation(data.dataTable, data.device));
 	let rangeOptions = $derived(getRangeOptions());
 	let noDataYet = $derived(
 		!dashboard.isRelayDevice &&
@@ -150,14 +155,16 @@
 			onSelectRange={dashboard.selectRange}
 			permissionLevel={dashboard.permissionLevel}
 			{rangeOptions}
+			{weatherStation}
 			titleName={data?.device?.name || dashboard.devEui.toUpperCase()}
 		/>
 
 		<!-- Traffic devices render their own purpose-built hourly chart inside
 		     TrafficDisplay; the generic per-column time series is unreadable for
 		     hourly accumulator counts. Relays have nothing to plot: RelayDisplay
-		     shows their ON/OFF state and history. -->
-		{#if !isTrafficDevice && !dashboard.isRelayDevice && chartSeries.length > 0}
+		     shows their ON/OFF state and history. A weather station's display has
+		     one chart per measure, as their units do not share an axis. -->
+		{#if !isTrafficDevice && !weatherStation && !dashboard.isRelayDevice && chartSeries.length > 0}
 			<div class="device-page__chart">
 				<CwResponsiveLineChart
 					locale={getIntlLocale()}
@@ -185,6 +192,7 @@
 					{locationName}
 					latestData={dashboard.displayLatestData}
 					historicalData={dashboard.displayHistoricalData}
+					rangeLabel={rangeOptions.find((range) => range.value === dashboard.activeRange)?.label}
 					loading={childLoading}
 					permissionLevel={dashboard.permissionLevel}
 					canWriteNotes={data.canWriteNotes}

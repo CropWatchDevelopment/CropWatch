@@ -8,7 +8,14 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { cwCopyLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { canManage, isAdmin } from '#lib/constants/permissions.ts';
-	import { CwButton, CwCard, CwCopy, CwDuration, CwSpinner } from '@cropwatchdevelopment/cwui';
+	import {
+		CwButton,
+		CwCard,
+		CwCopy,
+		CwDuration,
+		CwSegmentedControl,
+		CwSpinner
+	} from '@cropwatchdevelopment/cwui';
 	import CsvExportDialog from './dialogs/csvExportDialog.svelte';
 	import CsvTrafficExportDialog from './dialogs/csvTrafficExportDialog.svelte';
 	import type { RangeSelection, TimeRangeOptions } from './device-detail';
@@ -33,6 +40,8 @@
 		permissionLevel: number;
 		rangeOptions: TimeRangeOptions[];
 		titleName: string;
+		/** The weather station design: plain names, and the ranges as one control. */
+		weatherStation?: boolean;
 	}
 
 	let {
@@ -50,7 +59,8 @@
 		onSelectRange,
 		permissionLevel,
 		rangeOptions,
-		titleName
+		titleName,
+		weatherStation = false
 	}: Props = $props();
 
 	// Return to wherever we came from (e.g. the filtered dashboard) when a
@@ -72,8 +82,8 @@
 </CwButton>
 
 <CwCard
-	title={m.devices_dashboard_card_title({ devEui: titleName })}
-	subtitle={m.devices_dashboard_card_subtitle({ locationName })}
+	title={weatherStation ? titleName : m.devices_dashboard_card_title({ devEui: titleName })}
+	subtitle={weatherStation ? locationName : m.devices_dashboard_card_subtitle({ locationName })}
 	elevated
 	class="device-header-card"
 >
@@ -96,7 +106,22 @@
 
 	<div class="device-header">
 		<div class="device-header__ranges">
-			{#if !isTrafficDevice}
+			{#if weatherStation}
+				<CwSegmentedControl
+					id="device-header-range"
+					label={m.devices_range_label()}
+					options={rangeOptions.map((range) => ({
+						label: range.shortLabel,
+						value: String(range.value)
+					}))}
+					value={String(activeRange)}
+					disabled={controlsDisabled}
+					onchange={(value) => {
+						const range = rangeOptions.find((option) => String(option.value) === value);
+						if (range) onSelectRange(range.value);
+					}}
+				/>
+			{:else if !isTrafficDevice}
 				{#each rangeOptions as range (range.value)}
 					<CwButton
 						id={`device-header-range-${range.value}-button`}

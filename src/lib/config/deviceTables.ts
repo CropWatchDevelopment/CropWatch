@@ -21,6 +21,7 @@ import RelayDisplay from '#lib/components/displays/RelayDisplay/RelayDisplay.sve
 import SoilDisplay from '#lib/components/displays/SoilDisplay/SoilDisplay.svelte';
 import TrafficDisplay from '#lib/components/displays/TrafficDisplay/TrafficDisplay.svelte';
 import WaterDisplay from '#lib/components/displays/WaterDisplay/WaterDisplay.svelte';
+import WeatherDisplay from '#lib/components/displays/WeatherDisplay/WeatherDisplay.svelte';
 import type { DeviceDisplayComponent } from '#lib/interfaces/deviceDisplay.ts';
 
 // ---------------------------------------------------------------------------
@@ -42,14 +43,40 @@ export const TABLE_REGISTRY: Record<string, DeviceDisplayComponent> = {
  * Resolve the display component for a given data-table name.
  *
  * Returns the `DefaultDisplay` component when the table is unknown or null,
- * so every device always has *some* renderable view.
+ * so every device always has *some* renderable view. Weather stations store
+ * their readings with the air sensors but have a display of their own.
  */
-export function resolveDisplayComponent(table: string | null | undefined): DeviceDisplayComponent {
+export function resolveDisplayComponent(
+	table: string | null | undefined,
+	device?: WithDeviceModel | null
+): DeviceDisplayComponent {
 	if (!table) {
 		return DefaultDisplay;
 	}
 
+	if (isWeatherStation(table, device)) {
+		return WeatherDisplay;
+	}
+
 	return TABLE_REGISTRY[table] ?? DefaultDisplay;
+}
+
+/** The part of a device that names its model. */
+export interface WithDeviceModel {
+	cw_device_type?: { model?: string | null } | null;
+}
+
+/** Models (`cw_device_type.model`) that are weather stations. */
+const WEATHER_STATION_MODELS = ['S2120'];
+
+export function isWeatherStation(
+	table: string | null | undefined,
+	device: WithDeviceModel | null | undefined
+): boolean {
+	return (
+		table === 'cw_air_data' &&
+		WEATHER_STATION_MODELS.includes(device?.cw_device_type?.model?.trim() ?? '')
+	);
 }
 
 // ---------------------------------------------------------------------------

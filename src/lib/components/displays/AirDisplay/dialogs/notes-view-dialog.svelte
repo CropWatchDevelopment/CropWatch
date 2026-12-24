@@ -8,7 +8,7 @@
 	import { formatDateTime } from '#lib/i18n/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	let { row }: { row: AirRow } = $props();
+	let { row }: { row: Pick<AirRow, 'created_at' | 'cw_air_annotations'> } = $props();
 	let open = $state(false);
 
 	function getNoteMeta(note: Note): string {
