@@ -8,7 +8,7 @@ import {
 import { ApiError, readApiErrorMessage } from '#lib/api/api-error.ts';
 import type { RelayRepository } from '#lib/api/repositories/relays.repository.ts';
 import type { TelemetryRepository } from '#lib/api/repositories/telemetry.repository.ts';
-import { isRelayTable } from '#lib/config/deviceTables.ts';
+import { isRelayTable, isWeatherStation } from '#lib/config/deviceTables.ts';
 import { canManage, PermissionLevel } from '#lib/constants/permissions.ts';
 import {
 	hasConfirmingRelay,
@@ -213,7 +213,9 @@ export class DeviceDashboard {
 		if (!this.authToken || !this.devEui || !key || this.#initializedRouteKeys[key]) return;
 
 		this.#initializedRouteKeys[key] = true;
-		void this.selectRange(DEFAULT_RANGE_SELECTION);
+		// Weather is read against the last day; just after midnight "today" is almost empty.
+		const { dataTable, device } = this.#data();
+		void this.selectRange(isWeatherStation(dataTable, device) ? 24 : DEFAULT_RANGE_SELECTION);
 	}
 
 	/**

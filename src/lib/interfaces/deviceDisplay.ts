@@ -37,6 +37,9 @@ export interface DeviceDisplayProps {
 	 */
 	historicalData: Record<string, unknown>[];
 
+	/** The selected date range in words ("Last 24 Hours"); empty before one is selected. */
+	rangeLabel?: string;
+
 	/** Whether historical data is currently being fetched. */
 	loading: boolean;
 
