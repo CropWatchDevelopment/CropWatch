@@ -12,6 +12,9 @@ vi.mock('./TrafficDisplay/TrafficDisplay.svelte', () => ({
 vi.mock('./WaterDisplay/WaterDisplay.svelte', () => ({
 	default: 'WaterDisplay/WaterDisplay.svelte'
 }));
+vi.mock('./WeatherDisplay/WeatherDisplay.svelte', () => ({
+	default: 'WeatherDisplay/WeatherDisplay.svelte'
+}));
 vi.mock('./RelayDisplay/RelayDisplay.svelte', () => ({
 	default: 'RelayDisplay/RelayDisplay.svelte'
 }));
@@ -30,6 +33,7 @@ describe('displays barrel', () => {
 			SoilDisplay: 'SoilDisplay/SoilDisplay.svelte',
 			TrafficDisplay: 'TrafficDisplay/TrafficDisplay.svelte',
 			WaterDisplay: 'WaterDisplay/WaterDisplay.svelte',
+			WeatherDisplay: 'WeatherDisplay/WeatherDisplay.svelte',
 			RelayDisplay: 'RelayDisplay/RelayDisplay.svelte',
 			PowerDisplay: 'PowerDisplay/PowerDisplay.svelte',
 			SignalStrength: 'SignalStrength/SignalStrength.svelte',

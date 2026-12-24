@@ -100,6 +100,29 @@ describe('device dashboard header', () => {
 		expect(onSelectRange).toHaveBeenCalledWith(72);
 	});
 
+	it('names a weather station plainly and offers its ranges as one control', () => {
+		const { onSelectRange } = render({ activeRange: 24, weatherStation: true });
+
+		expect(document.querySelector('.cw-card__title')?.textContent?.trim()).toBe('Soil probe');
+		expect(document.querySelector('[id^="device-header-range-"][id$="-button"]')).toBeNull();
+		const group = document.querySelector(`[aria-label="${m.devices_range_label()}"]`)!;
+		const options = [...group.querySelectorAll('button')];
+		expect(options.map((option) => option.textContent?.trim())).toEqual(
+			getRangeOptions().map((range) => range.shortLabel)
+		);
+		expect(options.map((option) => option.getAttribute('aria-pressed'))).toEqual([
+			'false',
+			'true',
+			'false',
+			'false'
+		]);
+
+		options[0].click();
+		expect(onSelectRange).toHaveBeenLastCalledWith('today');
+		options[2].click();
+		expect(onSelectRange).toHaveBeenLastCalledWith(48);
+	});
+
 	it('disables the ranges and tools while controls are disabled', () => {
 		render({ controlsDisabled: true });
 

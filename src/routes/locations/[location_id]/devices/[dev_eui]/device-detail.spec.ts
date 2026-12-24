@@ -111,11 +111,15 @@ describe('readRelayTelemetryRow', () => {
 
 describe('ranges and route state', () => {
 	it('offers today and the last 24, 48 and 72 hours', () => {
-		expect(getRangeOptions()).toEqual([
+		expect(getRangeOptions().map(({ label, value }) => ({ label, value }))).toEqual([
 			{ label: m.devices_range_today_only(), value: DEFAULT_RANGE_SELECTION },
 			{ label: m.devices_range_last_hours({ hours: '24' }), value: 24 },
 			{ label: m.devices_range_last_hours({ hours: '48' }), value: 48 },
 			{ label: m.devices_range_last_hours({ hours: '72' }), value: 72 }
+		]);
+		expect(getRangeOptions().map(({ shortLabel }) => shortLabel)).toEqual([
+			m.devices_range_today_short(),
+			...['24', '48', '72'].map((hours) => m.devices_range_hours_short({ hours }))
 		]);
 		expect(DEFAULT_RANGE_SELECTION).toBe('today');
 	});

@@ -6,6 +6,7 @@ import RelayDisplay from '#lib/components/displays/RelayDisplay/RelayDisplay.sve
 import SoilDisplay from '#lib/components/displays/SoilDisplay/SoilDisplay.svelte';
 import TrafficDisplay from '#lib/components/displays/TrafficDisplay/TrafficDisplay.svelte';
 import WaterDisplay from '#lib/components/displays/WaterDisplay/WaterDisplay.svelte';
+import WeatherDisplay from '#lib/components/displays/WeatherDisplay/WeatherDisplay.svelte';
 import {
 	KNOWN_TABLES,
 	RELAY_TABLES,
@@ -15,6 +16,7 @@ import {
 	hasDataTableView,
 	isRelayTable,
 	isTrafficTable,
+	isWeatherStation,
 	resolveDisplayComponent
 } from './deviceTables';
 
@@ -39,7 +41,22 @@ vi.mock('#lib/components/displays/WaterDisplay/WaterDisplay.svelte', () => ({
 	default: 'WaterDisplay'
 }));
 
+vi.mock('#lib/components/displays/WeatherDisplay/WeatherDisplay.svelte', () => ({
+	default: 'WeatherDisplay'
+}));
+
 describe('device display registry', () => {
+	it('gives weather stations their own display, and other air sensors the air display', () => {
+		const station = { cw_device_type: { model: 'S2120' } };
+		const airSensor = { cw_device_type: { model: 'S2101' } };
+
+		expect(resolveDisplayComponent('cw_air_data', station)).toBe(WeatherDisplay);
+		expect(resolveDisplayComponent('cw_air_data', airSensor)).toBe(AirDisplay);
+		expect(resolveDisplayComponent('cw_air_data', { cw_device_type: null })).toBe(AirDisplay);
+		expect(resolveDisplayComponent('cw_air_data', null)).toBe(AirDisplay);
+		expect(isWeatherStation('cw_soil_data', station)).toBe(false);
+	});
+
 	it('maps each data table to its display', () => {
 		expect(resolveDisplayComponent('cw_air_data')).toBe(AirDisplay);
 		expect(resolveDisplayComponent('cw_soil_data')).toBe(SoilDisplay);
