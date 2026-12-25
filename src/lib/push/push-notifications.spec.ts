@@ -37,12 +37,12 @@ const firebase = vi.hoisted(() => ({
 	getToken: vi.fn(),
 	onMessage: vi.fn()
 }));
-vi.mock('firebase/app', () => ({
+vi.mock('@firebase/app', () => ({
 	initializeApp: firebase.initializeApp,
 	getApps: () => firebase.apps,
 	getApp: firebase.getApp
 }));
-vi.mock('firebase/messaging', () => ({
+vi.mock('@firebase/messaging', () => ({
 	getMessaging: firebase.getMessaging,
 	getToken: firebase.getToken,
 	onMessage: firebase.onMessage
@@ -260,15 +260,15 @@ describe('enablePush', () => {
 		expect(push.registerPushToken).not.toHaveBeenCalled();
 	});
 
-	it('registers the push worker, then stops when permission is not granted', async () => {
+	it('asks for permission straight away, and stops there when it is not granted', async () => {
 		const browser = installBrowser({ permission: 'default', answer: 'denied' });
 
-		await expect(enablePush(push)).resolves.toBe(false);
+		const pending = enablePush(push);
+		// Asked in the same turn as the tap, before anything is awaited.
+		expect(browser.notification.requestPermission).toHaveBeenCalledTimes(1);
+		await expect(pending).resolves.toBe(false);
 
-		expect(browser.register).toHaveBeenCalledWith('/push-sw.js', { scope: '/push-sw/' });
-		expect(browser.register.mock.invocationCallOrder[0]).toBeLessThan(
-			browser.notification.requestPermission.mock.invocationCallOrder[0]
-		);
+		expect(browser.register).not.toHaveBeenCalled();
 		expect(firebase.getToken).not.toHaveBeenCalled();
 		expect(push.registerPushToken).not.toHaveBeenCalled();
 		expect(browser.stored()).toBeUndefined();
@@ -353,15 +353,19 @@ describe('enablePush', () => {
 		expect(browser.storage.setItem).toHaveBeenCalledWith(STORAGE_KEY, 'fcm-token');
 	});
 
-	it('waits for a new push worker to activate before asking for permission', async () => {
+	it('asks before the push worker is installed, then waits for it to activate', async () => {
 		const installing = fakeWorker('installing');
-		const browser = installBrowser({ worker: { installing } });
+		const browser = installBrowser({ permission: 'default', worker: { installing } });
 
 		const pending = enablePush(push);
+		expect(browser.notification.requestPermission).toHaveBeenCalledTimes(1);
+		expect(browser.register).not.toHaveBeenCalled();
+
 		await vi.waitFor(() => expect(installing.addEventListener).toHaveBeenCalled());
+		expect(browser.register).toHaveBeenCalledWith('/push-sw.js', { scope: '/push-sw/' });
 		installing.moveTo('installed');
 		await Promise.resolve();
-		expect(browser.notification.requestPermission).not.toHaveBeenCalled();
+		expect(firebase.getToken).not.toHaveBeenCalled();
 
 		installing.moveTo('activated');
 		await expect(pending).resolves.toBe(true);
