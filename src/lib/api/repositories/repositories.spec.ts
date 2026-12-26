@@ -5,6 +5,7 @@ import {
 	createFakeFetch,
 	jsonResponse,
 	testPublicConfig,
+	textResponse,
 	TEST_API_BASE_URL
 } from '#lib/testing/http.ts';
 import { createMockServices } from '#lib/testing/mock-services.ts';
@@ -169,5 +170,17 @@ describe('request options', () => {
 			'/v2/notes/4',
 			'/v2/notes/A/2026-01'
 		]);
+	});
+});
+
+describe('admin users', () => {
+	it('fails when the API does not know the address and answers with its web page', async () => {
+		const fake = createFakeFetch(() =>
+			textResponse('<!doctype html><html></html>', { contentType: 'text/html' })
+		);
+
+		await expect(servicesFor(fake.fetch).adminUsers.listUsers()).rejects.toThrow(
+			'This API has no list of users.'
+		);
 	});
 });

@@ -1,0 +1,120 @@
+<script lang="ts">
+	import { refreshAll } from '$app/navigation';
+	import type { AdminUserDto } from '#lib/api/api.dtos.ts';
+	import { AppNotice } from '#lib/components/layout/index.ts';
+	import { cwDataTableLabels } from '#lib/i18n/cwuiLabels.ts';
+	import { formatDate, formatDateTime, formatNumber } from '#lib/i18n/format.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { createClientTableLoader } from '#lib/utils/clientTableLoader.ts';
+	import {
+		CW_EMPTY_VALUE,
+		CwCard,
+		CwChip,
+		CwDataTable,
+		type CwColumnDef
+	} from '@cropwatchdevelopment/cwui';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	const requests = (count: number | null) =>
+		count === null ? CW_EMPTY_VALUE : formatNumber(count);
+
+	const columns: CwColumnDef<AdminUserDto>[] = [
+		{
+			key: 'email',
+			header: m.admin_users_col_user(),
+			sortable: true,
+			cell: (user) => user.email ?? user.userId
+		},
+		{
+			key: 'lastLoginAt',
+			header: m.admin_users_col_last_login(),
+			sortable: true,
+			cell: (user) =>
+				user.lastLoginAt ? formatDateTime(user.lastLoginAt) : m.admin_users_never_logged_in()
+		},
+		{
+			key: 'createdAt',
+			header: m.admin_users_col_created(),
+			sortable: true,
+			cell: (user) => formatDate(user.createdAt)
+		},
+		{
+			key: 'banned',
+			header: m.admin_users_col_banned(),
+			sortable: true,
+			cell: (user) => (user.banned ? m.admin_users_banned_yes() : m.admin_users_banned_no())
+		},
+		{
+			key: 'requestsToday',
+			header: m.admin_users_col_requests_today(),
+			sortable: true,
+			numeric: true,
+			cell: (user) => requests(user.requestsToday)
+		},
+		{
+			key: 'requestsPerDay',
+			header: m.admin_users_col_requests_per_day(),
+			sortable: true,
+			numeric: true,
+			cell: (user) => requests(user.requestsPerDay)
+		}
+	];
+
+	/** The small line below a cell's text. */
+	function detailOf(user: AdminUserDto, column: string): string | null {
+		if (column === 'email') return user.fullName;
+		if (column === 'requestsToday' && user.refusedToday) {
+			return m.admin_users_refused({ count: formatNumber(user.refusedToday) });
+		}
+		return null;
+	}
+
+	// Without a chosen column the rows keep the API's order: the latest login first.
+	const loadData = createClientTableLoader(() => data.users, {
+		searchText: (user) => [user.email, user.fullName, user.userId].join(' ')
+	});
+</script>
+
+<svelte:head>
+	<title>{m.admin_users_title()} - CropWatch</title>
+</svelte:head>
+
+{#if data.loadFailed}
+	<AppNotice tone="danger"><p>{m.admin_users_load_failed()}</p></AppNotice>
+{:else}
+	<CwCard title={m.admin_users_title()} subtitle={m.admin_users_subtitle()} elevated>
+		<CwDataTable
+			id="admin-users-table"
+			labels={{ ...cwDataTableLabels(), noSort: m.admin_users_latest_login_first() }}
+			{columns}
+			{loadData}
+			rowKey="userId"
+			pageSize={25}
+			pageSizeOptions={[25, 50, 100]}
+			onRefresh={() => refreshAll()}
+		>
+			{#snippet cell(user: AdminUserDto, col: CwColumnDef<AdminUserDto>, text: string)}
+				{@const detail = detailOf(user, col.key)}
+				<!-- One element per cell: on phones the table puts the column's name next to it. -->
+				<span>
+					{#if col.key === 'banned' && user.banned}
+						<CwChip label={text} tone="danger" size="sm" />
+					{:else}
+						{text}
+					{/if}
+					{#if detail}<span class="admin-users__detail">{detail}</span>{/if}
+				</span>
+			{/snippet}
+		</CwDataTable>
+	</CwCard>
+{/if}
+
+<style>
+	.admin-users__detail {
+		display: block;
+		color: var(--cw-text-muted);
+		font-size: var(--cw-text-xs);
+	}
+</style>
