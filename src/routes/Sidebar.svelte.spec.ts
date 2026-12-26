@@ -146,17 +146,17 @@ describe('Sidebar navigation', () => {
 		expect(navLinks().some((link) => link.current)).toBe(false);
 	});
 
-	it('shows the admin section to CropWatch staff only', async () => {
-		appPage.url = new URL('http://localhost/admin/billing');
+	it('shows the admin page to CropWatch staff, highlighted on each of its tabs', async () => {
+		appPage.url = new URL('http://localhost/admin/audit/changes');
 
 		render({ session: session(' Ops@CropWatch.io ') });
 
-		await expect
-			.poll(() => navLinks().slice(-2))
-			.toEqual([
-				{ label: m.nav_admin(), href: '/admin/billing', current: true },
-				{ label: m.nav_admin_audit(), href: '/admin/audit', current: false }
-			]);
+		await expect.poll(() => navLinks().length).toBe(7);
+		expect(navLinks().at(-1)).toEqual({
+			label: m.nav_admin(),
+			href: '/admin/billing',
+			current: true
+		});
 		expect(groupLabels()).toContain(m.nav_group_admin());
 	});
 
@@ -165,7 +165,6 @@ describe('Sidebar navigation', () => {
 
 		await expect.poll(() => navLinks().length).toBe(6);
 		expect(navLinks().map((link) => link.href)).not.toContain('/admin/billing');
-		expect(navLinks().map((link) => link.href)).not.toContain('/admin/audit');
 	});
 
 	it('keeps the docked navigation open when a link is chosen', async () => {

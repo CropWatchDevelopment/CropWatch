@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { applyAction, enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import type { AdminBillingCustomer } from '#lib/api/api.dtos.ts';
-	import { AppNotice, AppPage } from '#lib/components/layout/index.ts';
+	import { AppNotice } from '#lib/components/layout/index.ts';
 	import { cwDataTableLabels, cwInputLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { sortByColumn } from '#lib/utils/sortByColumn.ts';
@@ -112,131 +110,118 @@
 	<title>{m.admin_billing_title()} - CropWatch</title>
 </svelte:head>
 
-<AppPage>
-	<CwButton
-		id="admin-billing-back-button"
-		variant="secondary"
-		size="sm"
-		onclick={() => goto(resolve('/'))}
-	>
-		&larr; {m.action_back()}
-	</CwButton>
+{#if data.loadFailed}
+	<AppNotice tone="danger">
+		<p>{m.billing_load_error()}</p>
+	</AppNotice>
+{/if}
 
-	{#if data.loadFailed}
-		<AppNotice tone="danger">
-			<p>{m.billing_load_error()}</p>
-		</AppNotice>
-	{/if}
+<CwCard title={m.admin_billing_title()} subtitle={m.admin_billing_subtitle()} elevated>
+	{#key data.customers}
+		<CwDataTable
+			id="admin-billing-table"
+			labels={cwDataTableLabels()}
+			{columns}
+			{loadData}
+			rowActionsHeader={m.common_actions()}
+			rowKey="userId"
+			pageSize={25}
+			pageSizeOptions={[25, 50, 100]}
+		>
+			{#snippet cell(row: CustomerRow, col: CwColumnDef<CustomerRow>, defaultValue: string)}
+				{#if col.key === 'modeLabel'}
+					<CwChip
+						label={row.modeLabel}
+						tone={row.billingMode === 'manual' ? 'info' : 'secondary'}
+						variant="soft"
+						size="sm"
+					/>
+				{:else if col.key === 'reportingLabel'}
+					<CwChip
+						label={row.reportingLabel}
+						tone={row.reportingManual || row.reportingStatus === 'active' ? 'success' : 'secondary'}
+						variant="soft"
+						size="sm"
+					/>
+				{:else}
+					{defaultValue}
+				{/if}
+			{/snippet}
 
-	<CwCard title={m.admin_billing_title()} subtitle={m.admin_billing_subtitle()} elevated>
-		{#key data.customers}
-			<CwDataTable
-				id="admin-billing-table"
-				labels={cwDataTableLabels()}
-				{columns}
-				{loadData}
-				rowActionsHeader={m.common_actions()}
-				rowKey="userId"
-				pageSize={25}
-				pageSizeOptions={[25, 50, 100]}
-			>
-				{#snippet cell(row: CustomerRow, col: CwColumnDef<CustomerRow>, defaultValue: string)}
-					{#if col.key === 'modeLabel'}
-						<CwChip
-							label={row.modeLabel}
-							tone={row.billingMode === 'manual' ? 'info' : 'secondary'}
-							variant="soft"
+			{#snippet rowActions(row: CustomerRow)}
+				{@const busy = busyUserId === row.userId}
+				{@const nextMode = row.billingMode === 'manual' ? 'stripe' : 'manual'}
+				<div class="admin-billing__actions">
+					<form method="POST" action="?/setBillingMode" use:enhance={handleRowSubmit}>
+						<input type="hidden" name="userId" value={row.userId} />
+						<input type="hidden" name="billingMode" value={nextMode} />
+						<CwButton
+							id={`admin-billing-${row.userId}-mode-button`}
+							type="submit"
+							variant="secondary"
 							size="sm"
-						/>
-					{:else if col.key === 'reportingLabel'}
-						<CwChip
-							label={row.reportingLabel}
-							tone={row.reportingManual || row.reportingStatus === 'active'
-								? 'success'
-								: 'secondary'}
-							variant="soft"
-							size="sm"
-						/>
-					{:else}
-						{defaultValue}
-					{/if}
-				{/snippet}
+							loading={busy}
+							disabled={busyUserId !== null}
+						>
+							{nextMode === 'manual'
+								? m.admin_billing_set_mode_manual()
+								: m.admin_billing_set_mode_stripe()}
+						</CwButton>
+					</form>
 
-				{#snippet rowActions(row: CustomerRow)}
-					{@const busy = busyUserId === row.userId}
-					{@const nextMode = row.billingMode === 'manual' ? 'stripe' : 'manual'}
-					<div class="admin-billing__actions">
-						<form method="POST" action="?/setBillingMode" use:enhance={handleRowSubmit}>
+					{#if row.billingMode === 'manual'}
+						<form
+							method="POST"
+							action="?/setManualSeats"
+							class="admin-billing__seats"
+							use:enhance={handleRowSubmit}
+						>
 							<input type="hidden" name="userId" value={row.userId} />
-							<input type="hidden" name="billingMode" value={nextMode} />
+							<CwInput
+								labels={cwInputLabels()}
+								id={`admin-billing-${row.userId}-seats-input`}
+								type="numeric"
+								name="seats"
+								min={0}
+								bind:value={
+									() => seatInputs[row.userId] ?? String(row.manualSeatCount),
+									(v) => (seatInputs[row.userId] = v)
+								}
+							/>
 							<CwButton
-								id={`admin-billing-${row.userId}-mode-button`}
+								id={`admin-billing-${row.userId}-seats-button`}
 								type="submit"
 								variant="secondary"
 								size="sm"
 								loading={busy}
 								disabled={busyUserId !== null}
 							>
-								{nextMode === 'manual'
-									? m.admin_billing_set_mode_manual()
-									: m.admin_billing_set_mode_stripe()}
+								{m.admin_billing_set_seats()}
 							</CwButton>
 						</form>
+					{/if}
 
-						{#if row.billingMode === 'manual'}
-							<form
-								method="POST"
-								action="?/setManualSeats"
-								class="admin-billing__seats"
-								use:enhance={handleRowSubmit}
-							>
-								<input type="hidden" name="userId" value={row.userId} />
-								<CwInput
-									labels={cwInputLabels()}
-									id={`admin-billing-${row.userId}-seats-input`}
-									type="numeric"
-									name="seats"
-									min={0}
-									bind:value={
-										() => seatInputs[row.userId] ?? String(row.manualSeatCount),
-										(v) => (seatInputs[row.userId] = v)
-									}
-								/>
-								<CwButton
-									id={`admin-billing-${row.userId}-seats-button`}
-									type="submit"
-									variant="secondary"
-									size="sm"
-									loading={busy}
-									disabled={busyUserId !== null}
-								>
-									{m.admin_billing_set_seats()}
-								</CwButton>
-							</form>
-						{/if}
-
-						<form method="POST" action="?/setReporting" use:enhance={handleRowSubmit}>
-							<input type="hidden" name="userId" value={row.userId} />
-							<input type="hidden" name="manual" value={row.reportingManual ? 'false' : 'true'} />
-							<CwButton
-								id={`admin-billing-${row.userId}-reporting-button`}
-								type="submit"
-								variant={row.reportingManual ? 'ghost' : 'secondary'}
-								size="sm"
-								loading={busy}
-								disabled={busyUserId !== null}
-							>
-								{row.reportingManual
-									? m.admin_billing_revoke_reporting()
-									: m.admin_billing_grant_reporting()}
-							</CwButton>
-						</form>
-					</div>
-				{/snippet}
-			</CwDataTable>
-		{/key}
-	</CwCard>
-</AppPage>
+					<form method="POST" action="?/setReporting" use:enhance={handleRowSubmit}>
+						<input type="hidden" name="userId" value={row.userId} />
+						<input type="hidden" name="manual" value={row.reportingManual ? 'false' : 'true'} />
+						<CwButton
+							id={`admin-billing-${row.userId}-reporting-button`}
+							type="submit"
+							variant={row.reportingManual ? 'ghost' : 'secondary'}
+							size="sm"
+							loading={busy}
+							disabled={busyUserId !== null}
+						>
+							{row.reportingManual
+								? m.admin_billing_revoke_reporting()
+								: m.admin_billing_grant_reporting()}
+						</CwButton>
+					</form>
+				</div>
+			{/snippet}
+		</CwDataTable>
+	{/key}
+</CwCard>
 
 <style>
 	.admin-billing__actions {

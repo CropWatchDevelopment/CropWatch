@@ -1,12 +1,9 @@
 import { flushSync } from 'svelte';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { m } from '#lib/paraglide/messages.js';
 import { AUDIT_REQUEST_ID, auditEvent, auditRowChange } from '#lib/testing/audit.ts';
 import { renderWithServices } from '#lib/testing/render.ts';
 import AuditRequestPage from './+page.svelte';
-
-const { goto } = vi.hoisted(() => ({ goto: vi.fn() }));
-vi.mock('$app/navigation', () => ({ goto }));
 
 let view: ReturnType<typeof renderWithServices> | undefined;
 afterEach(() => view?.unmount());
@@ -42,12 +39,6 @@ describe('/admin/audit/requests/[requestId] page', () => {
 		// Every row is this request's: no request column.
 		expect(document.body.textContent).not.toContain(m.admin_audit_col_request());
 		expect(document.body.textContent).toContain(m.admin_audit_op_update());
-
-		const back = [...document.querySelectorAll('button')].find((b) =>
-			b.textContent?.includes(m.action_back())
-		);
-		back?.click();
-		expect(goto).toHaveBeenCalledWith('/admin/audit');
 	});
 
 	it('says when a request changed nothing, has no record, or failed to load', () => {

@@ -18,6 +18,7 @@ type LoginMessages = {
 	auth_invalid_form_submission: () => string;
 	auth_security_try_again: () => string;
 	auth_invalid_credentials: () => string;
+	error_too_many_requests_description: () => string;
 };
 
 type VerifyRecaptcha = (
@@ -31,6 +32,8 @@ export type LoginActionDependencies = {
 	publicApiBaseUrl: string;
 	publicLoginEndpoint: string;
 	secureCookies: boolean;
+	/** Tells the API which browser is signing in (`forwardedClientHeaders`): it limits logins per client. */
+	clientHeaders: Record<string, string>;
 	verifyRecaptchaToken: VerifyRecaptcha;
 	messages: LoginMessages;
 };
@@ -51,8 +54,14 @@ export async function handleLoginAction(
 	{ request, cookies, fetch }: LoginActionEvent,
 	deps: LoginActionDependencies
 ) {
-	const { publicApiBaseUrl, publicLoginEndpoint, secureCookies, verifyRecaptchaToken, messages } =
-		deps;
+	const {
+		publicApiBaseUrl,
+		publicLoginEndpoint,
+		secureCookies,
+		clientHeaders,
+		verifyRecaptchaToken,
+		messages
+	} = deps;
 
 	if (!publicApiBaseUrl) {
 		console.error('Missing PUBLIC_API_BASE_URL for login action');
@@ -81,7 +90,7 @@ export async function handleLoginAction(
 	try {
 		response = await fetch(`${publicApiBaseUrl}${publicLoginEndpoint}`, {
 			method: 'POST',
-			headers: { 'Content-Type': 'application/json' },
+			headers: { ...clientHeaders, 'Content-Type': 'application/json' },
 			body: JSON.stringify({ email, password })
 		});
 	} catch (error) {
@@ -91,6 +100,9 @@ export async function handleLoginAction(
 
 	if (!response.ok && (response.status === 401 || response.status === 403)) {
 		return fail(401, { message: messages.auth_invalid_credentials() });
+	}
+	if (response.status === 429) {
+		return fail(429, { message: messages.error_too_many_requests_description() });
 	}
 	if (!response.ok) {
 		return fail(502, { message: messages.auth_login_failed() });
