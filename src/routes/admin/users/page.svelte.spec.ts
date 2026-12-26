@@ -42,6 +42,7 @@ let view: ReturnType<typeof renderWithServices> | undefined;
 
 afterEach(() => {
 	view?.unmount();
+	vi.useRealTimers();
 	refreshAll.mockClear();
 });
 
@@ -120,6 +121,27 @@ describe('admin users page', () => {
 		await vi.waitFor(() => expect(shown()).toEqual(down));
 		sortBy(header);
 		await vi.waitFor(() => expect(shown()).toEqual(['ada', 'bob', 'carol']));
+	});
+
+	it('marks the logins of today with a star', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date(2026, 11, 27, 9));
+		const midnight = new Date(2026, 11, 27).getTime();
+		const lastLogins = [midnight, midnight - 1, null];
+		render(
+			lastLogins.map((at, index) =>
+				adminUser({
+					userId: `user-${index}`,
+					lastLoginAt: at === null ? null : new Date(at).toISOString()
+				})
+			)
+		);
+		await vi.waitFor(() => expect(rows()).toHaveLength(3));
+
+		const stars = rows().map((row) =>
+			[...row.querySelectorAll('[role="img"]')].map((icon) => icon.getAttribute('aria-label'))
+		);
+		expect(stars).toEqual([[m.admin_users_logged_in_today()], [], []]);
 	});
 
 	it('searches by email, name or user id, ignoring case', async () => {
