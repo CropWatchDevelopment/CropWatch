@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
 	import type { AdminUserDto } from '#lib/api/api.dtos.ts';
+	import Icon from '#lib/components/Icon.svelte';
 	import { AppNotice } from '#lib/components/layout/index.ts';
 	import { cwDataTableLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { formatDate, formatDateTime, formatNumber } from '#lib/i18n/format.ts';
+	import STAR_ICON from '#lib/images/icons/star.svg';
 	import { m } from '#lib/paraglide/messages.js';
 	import { createClientTableLoader } from '#lib/utils/clientTableLoader.ts';
 	import {
@@ -62,6 +64,11 @@
 		}
 	];
 
+	/** Whether the date in the last login column is today's. */
+	const loggedInToday = (user: AdminUserDto) =>
+		user.lastLoginAt !== null &&
+		new Date(user.lastLoginAt).toDateString() === new Date().toDateString();
+
 	/** The small line below a cell's text. */
 	function detailOf(user: AdminUserDto, column: string): string | null {
 		if (column === 'email') return user.fullName;
@@ -98,11 +105,19 @@
 			{#snippet cell(user: AdminUserDto, col: CwColumnDef<AdminUserDto>, text: string)}
 				{@const detail = detailOf(user, col.key)}
 				<!-- One element per cell: on phones the table puts the column's name next to it. -->
-				<span>
+				<span class="admin-users__cell">
 					{#if col.key === 'banned' && user.banned}
 						<CwChip label={text} tone="danger" size="sm" />
 					{:else}
 						{text}
+					{/if}
+					{#if col.key === 'lastLoginAt' && loggedInToday(user)}
+						<Icon
+							src={STAR_ICON}
+							alt={m.admin_users_logged_in_today()}
+							title={m.admin_users_logged_in_today()}
+							class="admin-users__today"
+						/>
 					{/if}
 					{#if detail}<span class="admin-users__detail">{detail}</span>{/if}
 				</span>
@@ -112,6 +127,13 @@
 {/if}
 
 <style>
+	.admin-users__cell :global(.admin-users__today) {
+		width: 1.125rem;
+		height: 1.125rem;
+		color: var(--cw-accent);
+		vertical-align: text-bottom;
+	}
+
 	.admin-users__detail {
 		display: block;
 		color: var(--cw-text-muted);

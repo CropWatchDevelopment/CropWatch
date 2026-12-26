@@ -44,6 +44,9 @@ describe('admin layout', () => {
 			[m.admin_users_title(), '/admin/users']
 		]);
 		expect(document.querySelector('#admin-tabs #open-page')?.textContent).toBe('The page');
+		// Each with an icon of its own.
+		const icons = tabs().map((tab) => tab.querySelector('.cw-tabs__icon')?.getAttribute('style'));
+		expect(new Set(icons.filter(Boolean)).size).toBe(3);
 	});
 
 	it.each([
