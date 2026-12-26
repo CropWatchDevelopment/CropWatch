@@ -1,5 +1,6 @@
 import { vi, type Mocked } from 'vitest';
 import { HttpAccountRepository } from '#lib/api/repositories/account.repository.ts';
+import { HttpAdminUsersRepository } from '#lib/api/repositories/admin-users.repository.ts';
 import { HttpAiRecommendationRepository } from '#lib/api/repositories/ai-recommendations.repository.ts';
 import { HttpAirNoteRepository } from '#lib/api/repositories/air-notes.repository.ts';
 import { HttpAuditRepository } from '#lib/api/repositories/audit.repository.ts';
@@ -26,6 +27,7 @@ export type MockServices = { [K in keyof AppServices]: Mocked<AppServices[K]> };
 /** The implementation behind each container key — only used to enumerate method names. */
 const REPOSITORY_CLASSES: { [K in keyof AppServices]: { prototype: AppServices[K] } } = {
 	account: HttpAccountRepository,
+	adminUsers: HttpAdminUsersRepository,
 	aiRecommendations: HttpAiRecommendationRepository,
 	airNotes: HttpAirNoteRepository,
 	audit: HttpAuditRepository,

@@ -4,6 +4,10 @@ import {
 	type AccountRepository
 } from '#lib/api/repositories/account.repository.ts';
 import {
+	HttpAdminUsersRepository,
+	type AdminUsersRepository
+} from '#lib/api/repositories/admin-users.repository.ts';
+import {
 	HttpAiRecommendationRepository,
 	type AiRecommendationRepository
 } from '#lib/api/repositories/ai-recommendations.repository.ts';
@@ -76,6 +80,8 @@ import type { ApiEndpointConfig } from '#lib/config/public.ts';
  */
 export interface AppServices {
 	account: AccountRepository;
+	/** Every user's account (staff only). */
+	adminUsers: AdminUsersRepository;
 	aiRecommendations: AiRecommendationRepository;
 	airNotes: AirNoteRepository;
 	/** The audit log (staff only). */
@@ -104,6 +110,7 @@ export interface AppServices {
 export function createAppServices(http: HttpClient, endpoints: ApiEndpointConfig): AppServices {
 	return {
 		account: new HttpAccountRepository(http),
+		adminUsers: new HttpAdminUsersRepository(http),
 		aiRecommendations: new HttpAiRecommendationRepository(http),
 		airNotes: new HttpAirNoteRepository(http, endpoints),
 		audit: new HttpAuditRepository(http),

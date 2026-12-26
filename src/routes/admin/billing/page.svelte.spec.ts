@@ -7,10 +7,9 @@ import { m } from '#lib/paraglide/messages.js';
 import { renderWithServices } from '#lib/testing/render.ts';
 import AdminBillingPage from './+page.svelte';
 
-const { goto, forms } = vi.hoisted(() => {
+const { forms } = vi.hoisted(() => {
 	const submits = new Map<HTMLFormElement, SubmitFunction>();
 	return {
-		goto: vi.fn(),
 		forms: {
 			submits,
 			// `use:enhance` without the network: keep each row form's submit
@@ -30,7 +29,6 @@ const { goto, forms } = vi.hoisted(() => {
 		}
 	};
 });
-vi.mock('$app/navigation', () => ({ goto }));
 vi.mock('$app/forms', () => ({ enhance: forms.enhance, applyAction: forms.applyAction }));
 
 function customer(overrides: Partial<AdminBillingCustomer>): AdminBillingCustomer {
@@ -94,7 +92,6 @@ function render(customers: AdminBillingCustomer[] = [ADA, BOB, CAROL], loadFaile
 afterEach(() => {
 	view?.unmount();
 	view = null;
-	goto.mockReset();
 	forms.applyAction.mockClear();
 });
 
@@ -255,14 +252,6 @@ describe('admin billing page: table', () => {
 
 		await vi.waitFor(() => expect(rows()).toHaveLength(5));
 		expect(firstCells()).toEqual(['user-26', 'user-27', 'user-28', 'user-29', 'user-30']);
-	});
-
-	it('goes back to the dashboard', () => {
-		render();
-
-		byId('admin-billing-back-button')?.click();
-
-		expect(goto).toHaveBeenCalledWith('/');
 	});
 });
 

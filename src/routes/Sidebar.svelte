@@ -108,15 +108,7 @@
 						id: 'admin',
 						label: m.nav_admin(),
 						href: '/admin/billing',
-						active: isCurrentSection('/admin/billing'),
-						icon: { path: ADMIN_ICON_PATH },
-						group: m.nav_group_admin()
-					},
-					{
-						id: 'admin-audit',
-						label: m.nav_admin_audit(),
-						href: '/admin/audit',
-						active: isCurrentSection('/admin/audit'),
+						active: isCurrentSection('/admin'),
 						icon: { path: ADMIN_ICON_PATH },
 						group: m.nav_group_admin()
 					}

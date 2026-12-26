@@ -520,6 +520,11 @@ CWUI's `CwSegmentedControl` — never a hand-built `aria-pressed` button group. 
 `lg`), and `fill` for equal columns on phones. Filter chips that show counts or dots are
 not this.
 
+Tabs are CWUI's `CwTabs` — never hand-built links or buttons. What a tab shows is a snippet:
+its `content`. When every tab is a page of its own, the tabs go into the `+layout.svelte`
+above those pages: give each tab its `href` and render `children`, the open page, inside
+`<CwTabs>` (see `src/routes/admin/+layout.svelte`). `variant="pill"` is for tabs inside a tab.
+
 Import all from `#lib/components/layout`:
 
 ```ts

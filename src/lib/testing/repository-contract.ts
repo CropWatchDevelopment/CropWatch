@@ -42,6 +42,9 @@ export const REPOSITORY_CONTRACT: RepositoryContractCase[] = [
 	{ repository: 'account', method: 'getAccountRemovalChallenge', args: [], expected: { method: 'GET', path: '/account-removal/challenge', auth: 'none' } },
 	{ repository: 'account', method: 'requestAccountRemoval', args: [{ email: 'ada@example.com' }], expected: { method: 'POST', path: '/account-removal/request', body: { email: 'ada@example.com' }, auth: 'none' } },
 
+	// users (staff)
+	{ repository: 'adminUsers', method: 'listUsers', args: [], response: [], expected: { method: 'GET', path: '/admin/users' } },
+
 	// audit (staff)
 	{ repository: 'audit', method: 'searchEvents', args: [{ dev_eui: DEVICE, action: 'report_template.', before_id: 9 }], response: { items: [], next: null }, expected: { method: 'GET', path: `/admin/audit/events?dev_eui=${DEVICE}&action=report_template.&before_id=9` } },
 	{ repository: 'audit', method: 'searchRowChanges', args: [{ table_name: 'cw_report_template_alert_points', template_id: 6, without_request: true }], response: { items: [], next: null }, expected: { method: 'GET', path: '/admin/audit/row-changes?table_name=cw_report_template_alert_points&template_id=6&without_request=true' } },

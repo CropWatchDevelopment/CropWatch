@@ -1683,6 +1683,25 @@ export interface OverviewDto {
 	};
 }
 
+// ── Users (staff only; GET /v1/admin/users) ─────────────────────────────────
+
+/** One account in the staff's list. */
+export interface AdminUserDto {
+	userId: string;
+	email: string | null;
+	fullName: string | null;
+	createdAt: string;
+	/** Null: never. People who stay logged in for weeks keep an old date. */
+	lastLoginAt: string | null;
+	banned: boolean;
+	/** API requests since midnight in Japan. This and the two below are null while not known. */
+	requestsToday: number | null;
+	/** How many of today's the call limit refused. */
+	refusedToday: number | null;
+	/** The average of the last 7 full days. */
+	requestsPerDay: number | null;
+}
+
 // ── Audit log (staff only; GET /v1/admin/audit/*) ───────────────────────────
 
 export type AuditOutcome = 'success' | 'denied' | 'failed';
