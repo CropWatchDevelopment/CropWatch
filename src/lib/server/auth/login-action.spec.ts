@@ -10,7 +10,9 @@ const messages: LoginActionDependencies['messages'] = {
 	auth_login_failed: () => 'Unable to sign in right now. Please try again.',
 	auth_invalid_form_submission: () => 'Invalid form submission.',
 	auth_security_try_again: () => 'Security verification failed. Please try again.',
-	auth_invalid_credentials: () => 'Invalid email or password.'
+	auth_invalid_credentials: () => 'Invalid email or password.',
+	error_too_many_requests_description: () =>
+		'You have made too many requests. Please wait a moment and try again.'
 };
 
 function createCookiesMock() {
@@ -38,6 +40,7 @@ function createDependencies(
 		publicApiBaseUrl: 'https://api.cropwatch.test',
 		publicLoginEndpoint: '/auth/login',
 		secureCookies: true,
+		clientHeaders: { 'x-cw-client': 'web' },
 		verifyRecaptchaToken: vi.fn(async () => ({ success: true })),
 		messages,
 		...overrides
@@ -264,6 +267,32 @@ describe('handleLoginAction failures', () => {
 		).resolves.toMatchObject({
 			status: 400,
 			data: { message: messages.auth_invalid_form_submission() }
+		});
+	});
+
+	it('tells the API which browser is signing in', async () => {
+		const fetch = vi.fn(async () => new Response('{}', { status: 401 }));
+		const clientHeaders = { 'x-cw-client-ip': '198.51.100.9', 'x-cw-forward-key': 'k' };
+
+		await handleLoginAction(
+			loginEvent(fetch as typeof globalThis.fetch),
+			createDependencies({ clientHeaders })
+		);
+
+		expect(fetch).toHaveBeenCalledExactlyOnceWith(
+			'https://api.cropwatch.test/auth/login',
+			expect.objectContaining({
+				headers: { ...clientHeaders, 'Content-Type': 'application/json' }
+			})
+		);
+	});
+
+	it('says so when there were too many attempts', async () => {
+		await expect(
+			handleLoginAction(loginEvent(respondWith({}, 429)), createDependencies())
+		).resolves.toMatchObject({
+			status: 429,
+			data: { message: messages.error_too_many_requests_description() }
 		});
 	});
 

@@ -14,7 +14,7 @@ const { actions } = await import('./+page.server');
 type ActionEvent = Parameters<(typeof actions)['default']>[0];
 
 describe('login action wiring', () => {
-	it('passes the configured API, cookie security and the injected reCAPTCHA verifier', async () => {
+	it('passes the configured API, cookie security, the browser and the reCAPTCHA verifier', async () => {
 		const locals = testLocals({
 			jwtString: null,
 			config: {
@@ -22,7 +22,7 @@ describe('login action wiring', () => {
 					apiBaseUrl: '  https://api.cropwatch.test  ',
 					endpoints: { ...testPublicConfig().endpoints, login: '/v2/login' }
 				}),
-				server: testServerConfig()
+				server: testServerConfig({ auditForwardKey: 'forward-key' })
 			}
 		});
 		locals.services.recaptcha.verify.mockResolvedValue({ success: true });
@@ -40,6 +40,7 @@ describe('login action wiring', () => {
 				publicApiBaseUrl: string;
 				publicLoginEndpoint: string;
 				secureCookies: boolean;
+				clientHeaders: Record<string, string>;
 				verifyRecaptchaToken: (...args: unknown[]) => Promise<unknown>;
 			}
 		];
@@ -48,6 +49,11 @@ describe('login action wiring', () => {
 			publicApiBaseUrl: 'https://api.cropwatch.test',
 			publicLoginEndpoint: '/v2/login',
 			secureCookies: true
+		});
+		expect(deps.clientHeaders).toEqual({
+			'x-cw-client': 'web',
+			'x-cw-forward-key': 'forward-key',
+			'x-cw-client-ip': '198.51.100.9'
 		});
 		await deps.verifyRecaptchaToken('token', 'LOGIN', 0.5, { flow: 'login' });
 		expect(locals.services.recaptcha.verify).toHaveBeenCalledWith('token', 'LOGIN', 0.5, {

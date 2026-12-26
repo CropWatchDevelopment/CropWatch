@@ -103,6 +103,7 @@ export function testEvent<E>(init: TestEventInit = {}): E {
 		params: init.params ?? {},
 		url,
 		request: init.request ?? new Request(url),
+		getClientAddress: () => '198.51.100.9',
 		parent: vi.fn(async () => init.parent ?? {}),
 		fetch:
 			init.fetch ??
