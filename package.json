@@ -67,7 +67,7 @@
 		}
 	},
 	"dependencies": {
-		"@cropwatchdevelopment/cwui": "0.1.125",
+		"@cropwatchdevelopment/cwui": "0.1.126",
 		"@cropwatchdevelopment/qr-scanner": "0.1.0",
 		"@supabase/supabase-js": "^2.119.2",
 		"firebase": "^13.4.0",
