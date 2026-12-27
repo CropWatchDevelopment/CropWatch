@@ -3,24 +3,19 @@
 Approved by Kevin on 2026-12-05. The work spans three repos: the API (`api`),
 CWUI and this app.
 
-## Status (2026-12-10)
+## Status (2026-12-27)
 
-| Step                      | State                                                                                                                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0. Design mockup          | Published 2026-12-05 as the claude.ai canvas "Soil Comparison Page" (https://claude.ai/artifact/HeZBtJPaoS6o1qJ7BZRY2P). Waiting for approval.                          |
-| 2a. API core move         | Staged, not committed, on API branch `refactor/core-shared-code`. Waits for API PR #129 (still open) to merge, then gets rebased and re-verified before a PR is opened. |
-| 1. `046_soil_hourly.sql`  | Not started.                                                                                                                                                            |
-| 2b. API v2 soil analytics | Not started.                                                                                                                                                            |
-| 3. CWUI 0.1.125           | Not started.                                                                                                                                                            |
-| 4. App `/compare` page    | Not started. The day/night DIF work it builds on is on `develop` (c4210e4f, 2026-12-17).                                                                                |
+The design was approved on 2026-12-27 and the page is built. Where the rest of this document
+differs from this list, the list is right:
 
-Open questions:
-
-- Approval of the mockup.
-- Sign-off on the findings thresholds (table under Step 4).
-- Whether to add a rule that suppresses findings for a metric whose readings
-  step change mid-period (for example a soil probe that was moved or
-  reinserted).
+- **No database change.** `GET /v2/soil/:dev_eui/analytics` reads the readings themselves, for at
+  most 31 days per side, so there is no hourly table and all history can be compared.
+- **The move to `src/core` is not needed for it.** The v2 module imports from where the code is now.
+- **Numbers instead of sentences.** "What changed" lists the clearest differences as rows; the
+  limits are in `src/routes/compare/compare-view.ts` (`same`, `clear`, `clearShare`).
+- **Days with gaps are not counted** (a day needs 20 of its 24 hours).
+- **CWUI 0.1.127** has the parts: `CwCompareTable`, `CwCompareDays` and `CwCompareHours`.
+- **Harvests** are not on the page yet, and there is no warning for a probe that was moved.
 
 ## Context
 

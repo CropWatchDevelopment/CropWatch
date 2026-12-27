@@ -56,6 +56,26 @@ describe('createServerServices', () => {
 		expect(fake.onlyRequest().headers.get('accept-language')).toBe('en');
 	});
 
+	it('calls the v2 API for new endpoints, with the same session', async () => {
+		const fake = createFakeFetch(() => jsonResponse({}));
+		const services = createServerServices({
+			fetch: fake.fetch,
+			authToken: () => 'jwt-1',
+			config: testPublicConfig({ apiV2BaseUrl: `${TEST_API_BASE_URL}/v2` })
+		});
+
+		await services.soilAnalytics.getAnalytics({
+			devEui: 'DEV-1',
+			from: '2026-11-21',
+			to: '2026-12-04',
+			timezone: 'Asia/Tokyo'
+		});
+
+		const request = fake.onlyRequest();
+		expect(request.path).toMatch(/^\/v2\/soil\/DEV-1\/analytics\?/);
+		expect(request.headers.get('authorization')).toBe('Bearer jwt-1');
+	});
+
 	it('reads the config from the env by default, adding the server-only gateways', () => {
 		const services = createServerServices({
 			fetch: createFakeFetch().fetch,
@@ -110,10 +130,8 @@ describe('createClientServices', () => {
 
 describe('createAppServices', () => {
 	it('provides exactly the repositories the mocks provide', () => {
-		const services = createAppServices(
-			{ request: <T>() => Promise.resolve(null as T) },
-			testPublicConfig().endpoints
-		);
+		const http = { request: <T>() => Promise.resolve(null as T) };
+		const services = createAppServices({ v1: http, v2: http }, testPublicConfig().endpoints);
 
 		expect(Object.keys(services).sort()).toEqual(Object.keys(createMockServices()).sort());
 	});

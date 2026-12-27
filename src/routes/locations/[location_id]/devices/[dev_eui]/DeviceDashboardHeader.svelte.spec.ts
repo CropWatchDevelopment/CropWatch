@@ -75,6 +75,16 @@ describe('device dashboard header', () => {
 		expect(devEuiLine?.textContent).not.toContain('Dev-Eui');
 	});
 
+	it('leads to the compare page when there is one for the device', () => {
+		render();
+		expect(byId('device-header-compare-button')).toBeNull();
+		view?.unmount();
+
+		render({ compareHref: '/compare?dev_eui_a=DEV-1' });
+		byId('device-header-compare-button')!.click();
+		expect(goto).toHaveBeenCalledWith('/compare?dev_eui_a=DEV-1');
+	});
+
 	it('says when the device last reported', () => {
 		render();
 		const lastUpdated = () => document.querySelector('.device-header__meta p')?.textContent ?? '';

@@ -22,11 +22,18 @@ export interface PublicConfig {
 	environment: AppEnvironment;
 	/** Untrimmed, exactly as configured (`''` when unset). */
 	apiBaseUrl: string;
+	/** The same API's v2, derived from {@link apiBaseUrl}. New endpoints are v2. */
+	apiV2BaseUrl: string;
 	endpoints: ApiEndpointConfig;
 	/** `''` disables analytics; always `''` on the Vite dev server. */
 	gaMeasurementId: string;
 	/** Trimmed; `null` when unset or blank. */
 	recaptchaSiteKey: string | null;
+}
+
+/** `https://…/v1` → `https://…/v2`; a base without a version gets `/v2` appended. */
+export function apiV2BaseUrl(apiBaseUrl: string): string {
+	return `${apiBaseUrl.trim().replace(/\/+$/, '').replace(/\/v1$/, '')}/v2`;
 }
 
 /**
@@ -40,11 +47,13 @@ export function readPublicConfig(
 	mode: string = import.meta.env.MODE,
 	isDevServer: boolean = dev
 ): PublicConfig {
+	const apiBaseUrl = env.PUBLIC_API_BASE_URL ?? '';
 	const recaptchaSiteKey = (env.PUBLIC_RECAPTCHA_SITE_KEY ?? '').trim();
 
 	return {
 		environment: resolveAppEnvironment(env.PUBLIC_APP_ENV, mode),
-		apiBaseUrl: env.PUBLIC_API_BASE_URL ?? '',
+		apiBaseUrl,
+		apiV2BaseUrl: apiV2BaseUrl(apiBaseUrl),
 		endpoints: {
 			login: env.PUBLIC_LOGIN_ENDPOINT ?? '/auth/login',
 			deviceStatus: env.PUBLIC_DEVICE_STATUS_ENDPOINT ?? '/devices/status',
