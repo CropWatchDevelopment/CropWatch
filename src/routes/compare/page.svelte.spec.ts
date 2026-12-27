@@ -20,12 +20,12 @@ vi.mock('$app/state', () => ({ page: state }));
 vi.mock('#lib/utils/print-element.ts', () => ({ printElement }));
 
 const SENSORS: CompareSensor[] = [
-	{ devEui: 'DEV-10', name: 'Soil 10', locationName: null, kind: 'soil' },
-	{ devEui: 'DEV-2', name: 'Soil 2', locationName: 'House 2', kind: 'soil' },
-	{ devEui: 'DEV-1', name: 'Soil 1', locationName: 'House 1', kind: 'soil' },
-	{ devEui: 'CO2-1', name: 'Z CO2 1', locationName: null, kind: 'co2' },
-	{ devEui: 'CO2-2', name: 'Z CO2 2', locationName: null, kind: 'co2' },
-	{ devEui: 'WATER', name: 'Z Water', locationName: null, kind: 'water' }
+	{ devEui: 'DEV-10', name: 'Soil 10', locationId: null, locationName: null, kind: 'soil' },
+	{ devEui: 'DEV-2', name: 'Soil 2', locationId: 2, locationName: 'House 2', kind: 'soil' },
+	{ devEui: 'DEV-1', name: 'Soil 1', locationId: 1, locationName: 'House 1', kind: 'soil' },
+	{ devEui: 'CO2-1', name: 'Z CO2 1', locationId: null, locationName: null, kind: 'co2' },
+	{ devEui: 'CO2-2', name: 'Z CO2 2', locationId: null, locationName: null, kind: 'co2' },
+	{ devEui: 'WATER', name: 'Z Water', locationId: null, locationName: null, kind: 'water' }
 ];
 const DATES = 'from_a=2026-11-21&to_a=2026-11-23';
 
@@ -91,8 +91,8 @@ describe('compare page', () => {
 		expect(byId('compare-back-button')).toBeNull();
 		expect(byId('compare-sensor-b').disabled).toBe(true);
 		expect(dropdown('compare-sensor-a').options()).toEqual([
-			'Soil 1 · House 1',
-			'Soil 2 · House 2',
+			'Soil 1',
+			'Soil 2',
 			'Soil 10',
 			'Z CO2 1',
 			'Z CO2 2',
@@ -125,7 +125,7 @@ describe('compare page', () => {
 	it('changes the sensor, for both sides when it compares periods', async () => {
 		render();
 		await shown();
-		chooseOption('compare-sensor-a', 'Soil 2 · House 2');
+		chooseOption('compare-sensor-a', 'Soil 2');
 		expect(query()).toEqual({ dev_eui_a: 'DEV-2', from_a: '2026-11-21', to_a: '2026-11-23' });
 		expect(goto).toHaveBeenCalledWith(expect.anything(), { replace: true, reset: false });
 	});
@@ -140,7 +140,7 @@ describe('compare page', () => {
 		render(`dev_eui_a=DEV-1&dev_eui_b=DEV-2&${DATES}&backTo=/locations/8`);
 		await shown();
 		expect(byId('compare-dates-b').disabled).toBe(true);
-		expect(dropdown('compare-sensor-b').options()).toEqual(['Soil 2 · House 2', 'Soil 10']);
+		expect(dropdown('compare-sensor-b').options()).toEqual(['Soil 2', 'Soil 10']);
 		press('compare-table-button');
 		expect(document.querySelectorAll('.daily tbody tr:first-child th')).toHaveLength(1);
 
@@ -149,13 +149,29 @@ describe('compare page', () => {
 		chooseOption('compare-sensor-a', 'Soil 10');
 		expect(query()).toMatchObject({ dev_eui_a: 'DEV-10', dev_eui_b: 'DEV-2' });
 		// The second sensor cannot be the first one too.
-		chooseOption('compare-sensor-a', 'Soil 2 · House 2');
+		chooseOption('compare-sensor-a', 'Soil 2');
 		expect(query()).toMatchObject({ dev_eui_a: 'DEV-2', dev_eui_b: 'DEV-1' });
 		choose('compare-mode', m.compare_mode_periods());
 		expect(query()).not.toHaveProperty('dev_eui_b');
 
 		press('compare-back-button');
 		expect(goto).toHaveBeenLastCalledWith('/locations/8');
+	});
+
+	it('groups the sensors by location', async () => {
+		render();
+		await shown();
+		byId('compare-sensor-a').click();
+		flushSync();
+		const groups = [...document.querySelectorAll('.cw-dropdown [role="group"]')];
+		expect(
+			groups.map((group) =>
+				[...group.querySelectorAll('li')].map((item) => item.textContent?.trim())
+			)
+		).toEqual([
+			['House 1', 'Soil 1'],
+			['House 2', 'Soil 2']
+		]);
 	});
 
 	it('only compares sensors of the same kind', async () => {

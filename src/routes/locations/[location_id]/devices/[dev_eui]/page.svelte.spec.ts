@@ -155,21 +155,15 @@ describe('device page', () => {
 		);
 	});
 
-	it('offers the comparison for sensors, not for relays', () => {
-		const compare = (data_table_v2: string) => {
-			render(
-				pageData({
-					dataTable: data_table_v2,
-					device: device({ cw_device_type: { id: 1, data_table_v2 } } as Partial<DeviceDto>)
-				})
-			);
+	it('offers the comparison only for sensors the compare page lists', () => {
+		const compare = (canCompare: boolean) => {
+			render(pageData({ canCompare }));
 			const button = document.getElementById('device-header-compare-button');
 			view?.unmount();
 			return button;
 		};
-		expect(compare('cw_soil_data')).not.toBeNull();
-		expect(compare('cw_water_data')).not.toBeNull();
-		expect(compare('cw_relay_data')).toBeNull();
+		expect(compare(true)).not.toBeNull();
+		expect(compare(false)).toBeNull();
 	});
 
 	it('opens a weather station on the last 24 hours, without the shared chart', async () => {
