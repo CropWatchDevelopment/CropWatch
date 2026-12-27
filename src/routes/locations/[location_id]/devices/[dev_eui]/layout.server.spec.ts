@@ -49,6 +49,7 @@ const noDevice = (authToken: string | null, devEui = 'DEV-1', locationId = '8') 
 	dataTable: null,
 	permissionLevel: PermissionLevel.DISABLED,
 	canWriteNotes: false,
+	canCompare: false,
 	locationCoordinates: null
 });
 
@@ -76,6 +77,7 @@ describe('device layout load', () => {
 			dataTable: 'cw_soil_data',
 			permissionLevel: PermissionLevel.MANAGER,
 			canWriteNotes: false,
+			canCompare: true,
 			locationCoordinates: null
 		});
 		expect(locals.services.devices.getDevice).toHaveBeenCalledWith('DEV-1');
@@ -188,6 +190,7 @@ describe('device layout load', () => {
 			dataTable: null,
 			permissionLevel: PermissionLevel.MANAGER,
 			canWriteNotes: false,
+			canCompare: false,
 			locationCoordinates: null
 		});
 		// A device type without a data table is treated the same way.

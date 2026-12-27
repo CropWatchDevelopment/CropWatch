@@ -1,10 +1,13 @@
 import type { PageServerLoad } from './$types';
 import { compareKind, type CompareKind } from './compare-kind';
+import { isOwnSensor } from './own-sensors';
 
 /** A sensor in the pickers. */
 export interface CompareSensor {
 	devEui: string;
 	name: string;
+	/** Null for a sensor without a location. */
+	locationId: number | null;
 	locationName: string | null;
 	/** Only sensors of the same kind are compared. */
 	kind: CompareKind;
@@ -27,12 +30,13 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 		const kinds = new Map(types.map((type) => [type.id, compareKind(type)]));
 		const sensors = devices.flatMap((device): CompareSensor[] => {
 			const kind = device.type == null ? null : kinds.get(device.type);
-			if (!kind) return [];
+			if (!kind || !isOwnSensor(device, locals.jwt)) return [];
 			const location = [device.cw_locations].flat()[0];
 			return [
 				{
 					devEui: device.dev_eui,
 					name: device.name || device.dev_eui,
+					locationId: device.location_id ?? null,
 					locationName: typeof location?.name === 'string' ? location.name : null,
 					kind
 				}
