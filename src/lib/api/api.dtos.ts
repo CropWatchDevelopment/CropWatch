@@ -1693,6 +1693,8 @@ export interface AdminUserDto {
 	createdAt: string;
 	/** Null: never. People who stay logged in for weeks keep an old date. */
 	lastLoginAt: string | null;
+	/** The last use of CropWatch, logged in anew or not. Null: never, or not known. */
+	lastActiveAt: string | null;
 	banned: boolean;
 	/** API requests since midnight in Japan. This and the two below are null while not known. */
 	requestsToday: number | null;
