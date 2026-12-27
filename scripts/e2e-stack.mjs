@@ -185,18 +185,35 @@ function createMockServer() {
 			return;
 		}
 
-		// Soil sensors and their analytics (API v2), for the compare page.
+		// Sensors and their analytics (API v2), for the compare page.
 		if (request.method === 'GET' && url.pathname === '/devices') {
-			writeJson(response, 200, { data: SOIL_SENSORS, total: SOIL_SENSORS.length });
+			writeJson(response, 200, { data: SENSORS, total: SENSORS.length });
 			return;
 		}
-		const soilRoute = /^\/v2\/soil\/([^/]+)\/analytics$/.exec(url.pathname);
+		if (request.method === 'GET' && url.pathname === '/devices/device-types') {
+			writeJson(response, 200, [
+				{ id: 1, name: 'CO2', data_table_v2: 'cw_air_data', primary_data_v2: 'co2' },
+				{
+					id: 2,
+					name: 'Air',
+					data_table_v2: 'cw_air_data',
+					primary_data_v2: 'temperature_c',
+					secondary_data_v2: 'humidity'
+				},
+				{ id: 13, name: 'Camera', data_table_v2: 'cw_traffic2' },
+				{ id: 4, name: 'Soil', data_table_v2: 'cw_soil_data' }
+			]);
+			return;
+		}
+		const soilRoute = /^\/v2\/devices\/([^/]+)\/analytics$/.exec(url.pathname);
 		if (request.method === 'GET' && soilRoute) {
-			const sensor = SOIL_SENSORS.find((each) => each.dev_eui === soilRoute[1]);
+			const sensor = SENSORS.find((each) => each.dev_eui === soilRoute[1]);
 			writeJson(
 				response,
 				sensor ? 200 : 404,
-				sensor ? soilAnalytics(sensor, url.searchParams) : { message: 'Device not found' }
+				sensor
+					? complete(sensorAnalytics(sensor, url.searchParams))
+					: { message: 'Device not found' }
 			);
 			return;
 		}
@@ -220,17 +237,133 @@ function createMockServer() {
 }
 
 // Made-up numbers: warmer by day than by night, a little different every day.
-const SOIL_SENSORS = ['Soil 1', 'Soil 2', 'Soil 3'].map((name, index) => ({
+const SENSORS = [
+	['Soil 1', 4],
+	['Soil 2', 4],
+	['Soil 3', 4],
+	['CO2 1', 1],
+	['CO2 2', 1],
+	['Freezer 1', 2],
+	['Freezer 2', 2],
+	['Camera 1', 13],
+	['Camera 2', 13]
+].map(([name, type], index) => ({
 	dev_eui: `A84041000000010${index}`,
 	name,
 	location_id: 1,
 	cw_locations: { name: 'Demo farm' },
-	cw_device_type: { data_table_v2: 'cw_soil_data' }
+	type
 }));
 
-function soilAnalytics(sensor, query) {
+/** The figures of the sensors that are not soil sensors: [value, change per day]. */
+const OTHER_KINDS = {
+	1: {
+		temperature: [21, 1.5],
+		dayTemperature: [24, 2],
+		nightTemperature: [17, 1.5],
+		humidity: [72, 6],
+		humidHours: [5, 3],
+		co2: [430, 40],
+		co2Night: [780, 120]
+	},
+	2: {
+		temperature: [-20, 0.8],
+		dayTemperature: [-19.6, 0.8],
+		nightTemperature: [-20.3, 0.8],
+		humidity: [64, 4],
+		humidHours: [0, 0]
+	},
+	13: {
+		people: [820, 160],
+		bicycles: [190, 60],
+		motorcycles: [0, 0],
+		cars: [2100, 300],
+		trucks: [240, 30],
+		buses: [32, 6],
+		trains: [0, 0]
+	}
+};
+
+/** Like the API: what a sensor does not measure is null, never missing. */
+const nulls = (keys) => Object.fromEntries(keys.split(' ').map((key) => [key, null]));
+const NO_SUMMARY = nulls(
+	'temperature temperatureMax temperatureMin dayTemperature nightTemperature dayNightDifference humidity humidHours co2 co2Night co2Max light illuminance uvMax rain windSpeed windMax pressure dayTemperatureInTarget soilTemperature soilTemperatureInTarget soilMoisture soilMoistureInTarget moistureSwing soilEc soilPh waterLevel waterLevelMax waterLevelMin people bicycles motorcycles cars trucks buses trains'
+);
+const NO_DAY = nulls(
+	'temperature dayTemperature nightTemperature humidity humidHours co2 co2Night light illuminance uvMax rain windSpeed pressure soilTemperature soilMoisture soilEc soilPh waterLevel people bicycles motorcycles cars trucks buses trains'
+);
+const NO_HOUR = nulls('airTemperature soilTemperature co2 waterLevel people cars');
+
+function complete(report) {
+	return {
+		...report,
+		summary: { ...NO_SUMMARY, ...report.summary },
+		daily: report.daily.map((day) => ({ ...NO_DAY, ...day })),
+		hourly: report.hourly.map((hour) => ({ ...NO_HOUR, ...hour }))
+	};
+}
+
+function otherAnalytics(sensor, query) {
+	const base = sensorAnalytics({ ...sensor, type: 4 }, query);
+	const kind = OTHER_KINDS[sensor.type];
+	const probe = SENSORS.indexOf(sensor);
+	const start = Date.parse(base.from) / 86_400_000;
+	const shift = 1 + ((start + probe) % 5) / 20;
+	const empty = (values) => Object.fromEntries(Object.keys(values).map((key) => [key, null]));
+	const daily = base.daily.map(({ date, complete, ...values }, day) => ({
+		...empty(values),
+		...Object.fromEntries(
+			Object.entries(kind).map(([key, [value, size]]) => [
+				key,
+				complete ? value * shift + Math.sin((start + day) * 1.7 + probe) * size : null
+			])
+		),
+		date,
+		complete
+	}));
+	const average = (key) => {
+		const values = daily.map((day) => day[key]).filter((value) => value !== null);
+		return values.reduce((sum, value) => sum + value, 0) / values.length;
+	};
+	const averages = Object.fromEntries(Object.keys(kind).map((key) => [key, average(key)]));
+	const extra =
+		sensor.type === 13
+			? {}
+			: {
+					temperatureMax: averages.dayTemperature + 5,
+					temperatureMin: averages.nightTemperature - 4,
+					dayNightDifference: averages.dayTemperature - averages.nightTemperature,
+					co2Max: sensor.type === 1 ? averages.co2Night + 300 : null
+				};
+	return {
+		...base,
+		crop: null,
+		targets: empty(base.targets),
+		summary: { ...empty(base.summary), ...averages, ...extra },
+		daily,
+		hourly: base.hourly.map(({ hour }) => {
+			const sun = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI));
+			const air = sensor.type !== 13;
+			return {
+				hour,
+				airTemperature: air
+					? averages.nightTemperature +
+						sun * (averages.dayTemperature - averages.nightTemperature) * 1.4
+					: null,
+				soilTemperature: null,
+				co2: sensor.type === 1 ? averages.co2Night - sun * 400 : null,
+				waterLevel: null,
+				people: air ? null : 5 + sun * (averages.people / 9),
+				cars: air ? null : 12 + sun * (averages.cars / 9)
+			};
+		})
+	};
+}
+
+function sensorAnalytics(sensor, query) {
+	if (sensor.type !== 4) return otherAnalytics(sensor, query);
 	const [from, to] = [query.get('from'), query.get('to')];
-	const probe = SOIL_SENSORS.indexOf(sensor);
+	const probe = SENSORS.findIndex((each) => each.dev_eui === sensor.dev_eui);
 	const start = Date.parse(from) / 86_400_000;
 	const count = Date.parse(to) / 86_400_000 - start + 1;
 	const wave = (seed, size) => Math.sin(seed * 1.7 + probe) * size;

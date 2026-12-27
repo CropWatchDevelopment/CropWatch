@@ -16,6 +16,7 @@
 		isPeriod,
 		MAX_DAYS,
 		previousPeriod,
+		sameKind,
 		type CompareSelection,
 		type Period
 	} from './compare-params';
@@ -39,12 +40,10 @@
 	let choosing = $state(false);
 
 	const names = $derived(new Map(sensors.map((sensor) => [sensor.devEui, sensor.name])));
-	const options = $derived(
-		sensors.map(({ devEui, name, locationName }) => ({
-			value: devEui,
-			label: locationName ? `${name} · ${locationName}` : name
-		}))
-	);
+	const toOption = ({ devEui, name, locationName }: CompareSensor) => ({
+		value: devEui,
+		label: locationName ? `${name} · ${locationName}` : name
+	});
 	const sides = $derived([
 		{ id: 'a' as const, sensor: selection.sensorA, period: selection.periodA },
 		{ id: 'b' as const, sensor: selection.sensorB, period: selection.periodB }
@@ -67,22 +66,46 @@
 		onchange({ ...selection, ...next });
 	}
 
+	/** A sensor to compare with: at the same location if there is one. */
+	function otherSensor(devEui: string): string | undefined {
+		const others = sameKind(sensors, devEui);
+		const place = sensors.find((sensor) => sensor.devEui === devEui)?.locationName;
+		return (others.find(({ locationName }) => locationName === place) ?? others[0])?.devEui;
+	}
+
+	function comparePeriods(sensorA: string) {
+		const { periodA } = selection;
+		change({
+			mode: 'periods',
+			sensorA,
+			sensorB: sensorA,
+			periodB: previousPeriod(periodA),
+			previous: true
+		});
+	}
+
 	function changeMode(mode: CompareSelection['mode']) {
 		const { sensorA, periodA } = selection;
 		choosing = false;
-		if (mode === 'periods') {
-			change({ mode, sensorB: sensorA, periodB: previousPeriod(periodA), previous: true });
-			return;
-		}
-		const others = sensors.filter(({ devEui }) => devEui !== sensorA);
-		const place = sensors.find(({ devEui }) => devEui === sensorA)?.locationName;
-		const other = others.find(({ locationName }) => locationName === place) ?? others[0];
-		change({ mode, sensorB: other.devEui, periodB: periodA, previous: false });
+		const sensorB = otherSensor(sensorA);
+		if (mode === 'periods' || !sensorB) comparePeriods(sensorA);
+		else change({ mode, sensorB, periodB: periodA, previous: false });
 	}
 
 	function changeSensor(side: 'a' | 'b', devEui: string) {
-		if (side === 'b') change({ sensorB: devEui });
-		else change(periods ? { sensorA: devEui, sensorB: devEui } : { sensorA: devEui });
+		if (side === 'b') {
+			change({ sensorB: devEui });
+			return;
+		}
+		if (periods) {
+			change({ sensorA: devEui, sensorB: devEui });
+			return;
+		}
+		// The second sensor stays when it is of the same kind.
+		const stays = sameKind(sensors, devEui).some((sensor) => sensor.devEui === selection.sensorB);
+		const sensorB = stays ? selection.sensorB : otherSensor(devEui);
+		if (sensorB) change({ sensorA: devEui, sensorB });
+		else comparePeriods(devEui);
 	}
 
 	function changeDates(side: 'a' | 'b', value: CwDateValue) {
@@ -115,13 +138,9 @@
 		document.getElementById('compare-dates-b')?.click();
 	}
 
-	/** The other side's sensor is left out, or both sides would be the same. */
+	/** Any sensor first; the second one is of the same kind. */
 	const optionsFor = (side: 'a' | 'b') =>
-		periods
-			? options
-			: options.filter(
-					({ value }) => value !== (side === 'a' ? selection.sensorB : selection.sensorA)
-				);
+		(periods || side === 'a' ? sensors : sameKind(sensors, selection.sensorA)).map(toOption);
 </script>
 
 <CwCard>
@@ -131,7 +150,11 @@
 			label={m.compare_mode_label()}
 			options={[
 				{ value: 'periods', label: m.compare_mode_periods() },
-				{ value: 'sensors', label: m.compare_mode_sensors(), disabled: sensors.length < 2 }
+				{
+					value: 'sensors',
+					label: m.compare_mode_sensors(),
+					disabled: !otherSensor(selection.sensorA)
+				}
 			]}
 			value={selection.mode}
 			onchange={changeMode}

@@ -24,6 +24,18 @@ export interface CompareSelection {
 
 type Params = Pick<URLSearchParams, 'get'>;
 
+/** What choosing needs to know of a sensor. */
+export interface SelectableSensor {
+	devEui: string;
+	kind: string;
+}
+
+/** The other sensors a sensor can be compared with. */
+export function sameKind<T extends SelectableSensor>(sensors: readonly T[], devEui: string): T[] {
+	const kind = sensors.find((sensor) => sensor.devEui === devEui)?.kind;
+	return sensors.filter((sensor) => sensor.kind === kind && sensor.devEui !== devEui);
+}
+
 const toTime = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
 export function addDays(date: string, days: number): string {
@@ -69,18 +81,19 @@ function readPeriod(params: Params, side: 'a' | 'b'): Period | null {
 /**
  * The comparison an address asks for. What is missing or not valid gets a
  * default: the first sensor, the last {@link DEFAULT_DAYS} full days, and the
- * period before them. Null when there is no sensor to compare.
+ * period before them. A second sensor of another kind is ignored. Null when there is no sensor to compare.
  */
 export function readSelection(
 	params: Params,
-	sensors: readonly string[],
+	sensors: readonly SelectableSensor[],
 	today: string
 ): CompareSelection | null {
-	const known = (devEui: string | null) => sensors.find((sensor) => sensor === devEui) ?? undefined;
-	const sensorA = known(params.get('dev_eui_a')) ?? sensors[0];
+	const known = (devEui: string | null, among: readonly SelectableSensor[]) =>
+		among.find((sensor) => sensor.devEui === devEui)?.devEui;
+	const sensorA = known(params.get('dev_eui_a'), sensors) ?? sensors[0]?.devEui;
 	if (!sensorA) return null;
 
-	const sensorB = known(params.get('dev_eui_b')) ?? sensorA;
+	const sensorB = known(params.get('dev_eui_b'), sameKind(sensors, sensorA)) ?? sensorA;
 	const periodA = readPeriod(params, 'a') ?? {
 		from: addDays(today, -DEFAULT_DAYS),
 		to: addDays(today, -1)

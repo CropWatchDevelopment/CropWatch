@@ -18,7 +18,7 @@ import { HttpPushRepository } from '#lib/api/repositories/push.repository.ts';
 import { HttpRelayRepository } from '#lib/api/repositories/relays.repository.ts';
 import { HttpReportRepository } from '#lib/api/repositories/reports.repository.ts';
 import { HttpRuleRepository } from '#lib/api/repositories/rules.repository.ts';
-import { HttpSoilAnalyticsRepository } from '#lib/api/v2/repositories/soil-analytics.repository.ts';
+import { HttpSensorAnalyticsRepository } from '#lib/api/v2/repositories/sensor-analytics.repository.ts';
 import { HttpTelemetryRepository } from '#lib/api/repositories/telemetry.repository.ts';
 import type { AppServices } from '#lib/services/app-services.ts';
 
@@ -47,7 +47,7 @@ const REPOSITORY_CLASSES: { [K in keyof AppServices]: { prototype: AppServices[K
 	relays: HttpRelayRepository,
 	reports: HttpReportRepository,
 	rules: HttpRuleRepository,
-	soilAnalytics: HttpSoilAnalyticsRepository,
+	sensorAnalytics: HttpSensorAnalyticsRepository,
 	telemetry: HttpTelemetryRepository
 };
 

@@ -6,7 +6,7 @@ import { chooseOption, dropdown } from '#lib/testing/dropdown.ts';
 import { fieldError } from '#lib/testing/field.ts';
 import { createMockServices, type MockServices } from '#lib/testing/mock-services.ts';
 import { renderWithServices } from '#lib/testing/render.ts';
-import { EARLIER, report, soilOnlyReport } from '#lib/testing/soil-analytics.ts';
+import { EARLIER, report, soilOnlyReport } from '#lib/testing/sensor-analytics.ts';
 import type { CompareSensor } from './+page.server';
 import ComparePage from './+page.svelte';
 
@@ -20,9 +20,12 @@ vi.mock('$app/state', () => ({ page: state }));
 vi.mock('#lib/utils/print-element.ts', () => ({ printElement }));
 
 const SENSORS: CompareSensor[] = [
-	{ devEui: 'DEV-10', name: 'Soil 10', locationName: null },
-	{ devEui: 'DEV-2', name: 'Soil 2', locationName: 'House 2' },
-	{ devEui: 'DEV-1', name: 'Soil 1', locationName: 'House 1' }
+	{ devEui: 'DEV-10', name: 'Soil 10', locationName: null, kind: 'soil' },
+	{ devEui: 'DEV-2', name: 'Soil 2', locationName: 'House 2', kind: 'soil' },
+	{ devEui: 'DEV-1', name: 'Soil 1', locationName: 'House 1', kind: 'soil' },
+	{ devEui: 'CO2-1', name: 'Z CO2 1', locationName: null, kind: 'co2' },
+	{ devEui: 'CO2-2', name: 'Z CO2 2', locationName: null, kind: 'co2' },
+	{ devEui: 'WATER', name: 'Z Water', locationName: null, kind: 'water' }
 ];
 const DATES = 'from_a=2026-11-21&to_a=2026-11-23';
 
@@ -59,7 +62,7 @@ const query = () =>
 
 beforeEach(() => {
 	services = createMockServices();
-	services.soilAnalytics.getAnalytics.mockImplementation(async ({ devEui, from }) =>
+	services.sensorAnalytics.getAnalytics.mockImplementation(async ({ devEui, from }) =>
 		devEui === 'DEV-1' && from !== '2026-11-21'
 			? EARLIER
 			: report({ devEui, from, name: `Soil ${devEui.slice(4)}` })
@@ -79,7 +82,7 @@ describe('compare page', () => {
 		render();
 		await shown();
 
-		expect(services.soilAnalytics.getAnalytics.mock.calls.map(([each]) => each)).toEqual([
+		expect(services.sensorAnalytics.getAnalytics.mock.calls.map(([each]) => each)).toEqual([
 			{ devEui: 'DEV-1', from: '2026-11-21', to: '2026-11-23', timezone: 'Asia/Tokyo' },
 			{ devEui: 'DEV-1', from: '2026-11-18', to: '2026-11-20', timezone: 'Asia/Tokyo' }
 		]);
@@ -90,7 +93,10 @@ describe('compare page', () => {
 		expect(dropdown('compare-sensor-a').options()).toEqual([
 			'Soil 1 · House 1',
 			'Soil 2 · House 2',
-			'Soil 10'
+			'Soil 10',
+			'Z CO2 1',
+			'Z CO2 2',
+			'Z Water'
 		]);
 	});
 
@@ -142,11 +148,30 @@ describe('compare page', () => {
 		expect(query()).toMatchObject({ dev_eui_b: 'DEV-10', backTo: '/locations/8' });
 		chooseOption('compare-sensor-a', 'Soil 10');
 		expect(query()).toMatchObject({ dev_eui_a: 'DEV-10', dev_eui_b: 'DEV-2' });
+		// The second sensor cannot be the first one too.
+		chooseOption('compare-sensor-a', 'Soil 2 · House 2');
+		expect(query()).toMatchObject({ dev_eui_a: 'DEV-2', dev_eui_b: 'DEV-1' });
 		choose('compare-mode', m.compare_mode_periods());
 		expect(query()).not.toHaveProperty('dev_eui_b');
 
 		press('compare-back-button');
 		expect(goto).toHaveBeenLastCalledWith('/locations/8');
+	});
+
+	it('only compares sensors of the same kind', async () => {
+		render(`dev_eui_a=DEV-1&dev_eui_b=DEV-2&${DATES}`);
+		await shown();
+		chooseOption('compare-sensor-a', 'Z CO2 1');
+		expect(query()).toMatchObject({ dev_eui_a: 'CO2-1', dev_eui_b: 'CO2-2' });
+		// There is no second water sensor: two periods of this one.
+		chooseOption('compare-sensor-a', 'Z Water');
+		expect(query()).toEqual({ dev_eui_a: 'WATER', from_a: '2026-11-21', to_a: '2026-11-23' });
+
+		view?.unmount();
+		render(`dev_eui_a=WATER&${DATES}`);
+		await shown();
+		const mode = [...byId('compare-mode').querySelectorAll('button')];
+		expect(mode.map((button) => button.disabled)).toEqual([false, true]);
 	});
 
 	/** Picks a start and an end in the open calendar, by day of the month. */
@@ -225,7 +250,7 @@ describe('compare page', () => {
 	});
 
 	it('says when nothing changed, days are missing or only soil is measured', async () => {
-		services.soilAnalytics.getAnalytics.mockResolvedValue(soilOnlyReport({ gapDays: 3 }));
+		services.sensorAnalytics.getAnalytics.mockResolvedValue(soilOnlyReport({ gapDays: 3 }));
 		render();
 		await shown();
 		expect(text()).toContain(m.compare_no_changes());
@@ -235,12 +260,12 @@ describe('compare page', () => {
 	});
 
 	it('offers another try when the readings do not load', async () => {
-		services.soilAnalytics.getAnalytics.mockRejectedValue(new Error('down'));
+		services.sensorAnalytics.getAnalytics.mockRejectedValue(new Error('down'));
 		render();
 		await vi.waitFor(() => expect(byId('compare-retry-button')).not.toBeNull());
 		expect(byId('compare-print-button').disabled).toBe(true);
 
-		services.soilAnalytics.getAnalytics.mockResolvedValue(report());
+		services.sensorAnalytics.getAnalytics.mockResolvedValue(report());
 		press('compare-retry-button');
 		await shown();
 		expect(byId('compare-retry-button')).toBeNull();
@@ -265,7 +290,7 @@ describe('compare page', () => {
 		await vi.waitFor(() => expect(document.querySelector('.sheet')).toBeNull());
 	});
 
-	it('explains an account without soil sensors, and a failed list', () => {
+	it('explains an account without sensors, and a failed list', () => {
 		render('', { sensors: [] });
 		expect(text()).toContain(m.compare_no_sensors());
 		view?.unmount();
