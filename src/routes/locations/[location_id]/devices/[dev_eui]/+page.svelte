@@ -71,6 +71,11 @@
 	let isTrafficDevice = $derived(isTrafficTable(data.dataTable));
 	let weatherStation = $derived(isWeatherStation(data.dataTable, data.device));
 	let rangeOptions = $derived(getRangeOptions());
+	let compareHref = $derived(
+		data.dataTable === 'cw_soil_data'
+			? `/compare?${new URLSearchParams({ dev_eui_a: dashboard.devEui, backTo: `/locations/${dashboard.locationId}/devices/${dashboard.devEui}` })}`
+			: undefined
+	);
 	let noDataYet = $derived(
 		!dashboard.isRelayDevice &&
 			!dashboard.fetching &&
@@ -143,6 +148,7 @@
 		<DeviceDashboardHeader
 			activeRange={dashboard.activeRange}
 			canWriteNotes={data.canWriteNotes}
+			{compareHref}
 			{controlsDisabled}
 			devEui={dashboard.devEui}
 			{exportTimeZone}

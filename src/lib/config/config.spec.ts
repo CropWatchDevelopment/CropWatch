@@ -28,6 +28,7 @@ describe('readPublicConfig', () => {
 		expect(readPublicConfig({}, 'production', false)).toEqual({
 			environment: 'production',
 			apiBaseUrl: '',
+			apiV2BaseUrl: '/v2',
 			endpoints: {
 				login: '/auth/login',
 				deviceStatus: '/devices/status',
@@ -61,6 +62,7 @@ describe('readPublicConfig', () => {
 		expect(config).toMatchObject({
 			environment: 'staging',
 			apiBaseUrl: ' https://api.staging.example ',
+			apiV2BaseUrl: 'https://api.staging.example/v2',
 			endpoints: {
 				login: '/v2/login',
 				deviceStatus: '',
@@ -71,6 +73,14 @@ describe('readPublicConfig', () => {
 			},
 			recaptchaSiteKey: 'site-key'
 		});
+	});
+
+	it.each([
+		['https://api.example/v1', 'https://api.example/v2'],
+		['https://api.example/v1/', 'https://api.example/v2'],
+		['https://api.example', 'https://api.example/v2']
+	])('derives the v2 address of %s', (base, v2) => {
+		expect(readPublicConfig({ PUBLIC_API_BASE_URL: base }).apiV2BaseUrl).toBe(v2);
 	});
 
 	it('disables analytics on the Vite dev server only', () => {

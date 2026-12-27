@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { backHref } from '#lib/navigation/backTo.ts';
 	import Icon from '#lib/components/Icon.svelte';
+	import COMPARE_ICON from '#lib/images/icons/compare_arrows.svg';
 	import SETTINGS_ICON from '#lib/images/icons/settings.svg';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cwCopyLabels } from '#lib/i18n/cwuiLabels.ts';
@@ -26,6 +27,8 @@
 		activeRange: RangeSelection | null;
 		/** The API lets the caller add, edit and delete this device's notes. */
 		canWriteNotes: boolean;
+		/** The compare page with this sensor; only soil sensors have one. */
+		compareHref?: string;
 		controlsDisabled: boolean;
 		devEui: string;
 		exportTimeZone: string;
@@ -47,6 +50,7 @@
 	let {
 		activeRange,
 		canWriteNotes,
+		compareHref,
 		controlsDisabled,
 		devEui,
 		exportTimeZone,
@@ -166,6 +170,18 @@
 			{/if}
 
 			<DeviceGatewaysDialog {devEui} disabled={controlsDisabled} />
+
+			{#if compareHref}
+				<CwButton
+					id="device-header-compare-button"
+					variant="secondary"
+					size="md"
+					onclick={() => goto(resolve(compareHref as '/compare'))}
+				>
+					<Icon src={COMPARE_ICON} alt="" class="h-4 w-4" />
+					{m.nav_compare()}
+				</CwButton>
+			{/if}
 
 			{#if isAdmin(permissionLevel)}
 				<CwButton

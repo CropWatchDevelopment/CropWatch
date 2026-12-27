@@ -114,6 +114,7 @@ describe('Sidebar navigation', () => {
 		await expect.poll(() => nav().classList.contains('cw-sidenav--open')).toBe(true);
 		expect(navLinks()).toEqual([
 			{ label: m.nav_overview(), href: '/overview', current: false },
+			{ label: m.nav_compare(), href: '/compare', current: false },
 			{ label: m.nav_dashboard(), href: '/', current: false },
 			{ label: m.nav_locations(), href: '/locations', current: true },
 			{ label: m.nav_rules(), href: '/rules', current: false },
@@ -142,7 +143,7 @@ describe('Sidebar navigation', () => {
 
 		render();
 
-		await expect.poll(() => navLinks().length).toBe(6);
+		await expect.poll(() => navLinks().length).toBe(7);
 		expect(navLinks().some((link) => link.current)).toBe(false);
 	});
 
@@ -151,7 +152,7 @@ describe('Sidebar navigation', () => {
 
 		render({ session: session(' Ops@CropWatch.io ') });
 
-		await expect.poll(() => navLinks().length).toBe(7);
+		await expect.poll(() => navLinks().length).toBe(8);
 		expect(navLinks().at(-1)).toEqual({
 			label: m.nav_admin(),
 			href: '/admin/billing',
@@ -163,7 +164,7 @@ describe('Sidebar navigation', () => {
 	it('has no admin section for customers', async () => {
 		render({ session: session('grower@cropwatch.io.example.com') });
 
-		await expect.poll(() => navLinks().length).toBe(6);
+		await expect.poll(() => navLinks().length).toBe(7);
 		expect(navLinks().map((link) => link.href)).not.toContain('/admin/billing');
 	});
 
@@ -208,7 +209,7 @@ describe('Sidebar dashboard filters', () => {
 
 		render({ locationGroups: ['Farm'] });
 
-		await expect.poll(() => navLinks().length).toBe(6);
+		await expect.poll(() => navLinks().length).toBe(7);
 		expect(document.body.textContent).not.toContain(m.sidebar_dashboard_filters());
 		expect(filterItems()).toEqual([]);
 	});

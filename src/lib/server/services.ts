@@ -37,16 +37,20 @@ export function createServerServices({
 	serverConfig = readServerConfig()
 }: ServerServicesOptions): ServerServices {
 	// Runs inside `paraglideMiddleware`, so `getLocale` is this request's language.
-	const http = new FetchHttpClient({
-		baseUrl: config.apiBaseUrl,
-		fetch,
-		authToken,
-		locale: getLocale,
-		clientHeaders
-	});
+	const client = (baseUrl: string) =>
+		new FetchHttpClient({
+			baseUrl,
+			fetch,
+			authToken,
+			locale: getLocale,
+			clientHeaders
+		});
 
 	return {
-		...createAppServices(http, config.endpoints),
+		...createAppServices(
+			{ v1: client(config.apiBaseUrl), v2: client(config.apiV2BaseUrl) },
+			config.endpoints
+		),
 		recaptcha: createRecaptchaVerifier(serverConfig.recaptcha),
 		supabaseAuth: createSupabaseAuthGateway(serverConfig.supabase, fetch),
 		libellus: createLibellusGateway(serverConfig.libellus, fetch)

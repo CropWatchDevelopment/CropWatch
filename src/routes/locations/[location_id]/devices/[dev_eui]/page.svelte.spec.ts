@@ -155,6 +155,14 @@ describe('device page', () => {
 		);
 	});
 
+	it('offers the comparison for soil sensors only', () => {
+		render(pageData());
+		expect(document.getElementById('device-header-compare-button')).not.toBeNull();
+		view?.unmount();
+		render(pageData({ dataTable: 'cw_air_data' }));
+		expect(document.getElementById('device-header-compare-button')).toBeNull();
+	});
+
 	it('opens a weather station on the last 24 hours, without the shared chart', async () => {
 		const rows = [
 			{ id: 2, created_at: at(-MINUTE), temperature_c: 10, humidity: 90 },

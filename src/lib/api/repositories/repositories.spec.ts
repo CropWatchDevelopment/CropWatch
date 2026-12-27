@@ -15,7 +15,8 @@ type AnyMethod = (...args: unknown[]) => Promise<unknown>;
 
 function servicesFor(fetch: typeof globalThis.fetch, authToken: string | null = 'jwt-token') {
 	const http = new FetchHttpClient({ baseUrl: TEST_API_BASE_URL, fetch, authToken });
-	return createAppServices(http, testPublicConfig().endpoints);
+	const v2 = new FetchHttpClient({ baseUrl: `${TEST_API_BASE_URL}/v2`, fetch, authToken });
+	return createAppServices({ v1: http, v2 }, testPublicConfig().endpoints);
 }
 
 function invoke(
@@ -148,14 +149,17 @@ describe('request options', () => {
 	it('uses env-configured endpoints', async () => {
 		const fake = createFakeFetch(() => jsonResponse({ online: 1, offline: 0 }));
 		const http = new FetchHttpClient({ baseUrl: TEST_API_BASE_URL, fetch: fake.fetch });
-		const services = createAppServices(http, {
-			...testPublicConfig().endpoints,
-			deviceStatus: '/v2/status',
-			ruleTemplates: '/v2/rules',
-			reportTemplates: '/v2/reports',
-			airNotes: '/v2/notes',
-			airNotesForMonth: '/v2/notes/{dev_eui}/{year}-{month}'
-		});
+		const services = createAppServices(
+			{ v1: http, v2: http },
+			{
+				...testPublicConfig().endpoints,
+				deviceStatus: '/v2/status',
+				ruleTemplates: '/v2/rules',
+				reportTemplates: '/v2/reports',
+				airNotes: '/v2/notes',
+				airNotesForMonth: '/v2/notes/{dev_eui}/{year}-{month}'
+			}
+		);
 
 		await services.devices.getDeviceStatuses();
 		await services.rules.getTriggeredRulesCount();
