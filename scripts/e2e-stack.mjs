@@ -190,6 +190,13 @@ function createMockServer() {
 			writeJson(response, 200, { data: SOIL_SENSORS, total: SOIL_SENSORS.length });
 			return;
 		}
+		if (request.method === 'GET' && url.pathname === '/devices/device-types') {
+			writeJson(response, 200, [
+				{ id: 1, name: 'Air', data_table_v2: 'cw_air_data' },
+				{ id: 4, name: 'Soil', data_table_v2: 'cw_soil_data' }
+			]);
+			return;
+		}
 		const soilRoute = /^\/v2\/soil\/([^/]+)\/analytics$/.exec(url.pathname);
 		if (request.method === 'GET' && soilRoute) {
 			const sensor = SOIL_SENSORS.find((each) => each.dev_eui === soilRoute[1]);
@@ -225,7 +232,7 @@ const SOIL_SENSORS = ['Soil 1', 'Soil 2', 'Soil 3'].map((name, index) => ({
 	name,
 	location_id: 1,
 	cw_locations: { name: 'Demo farm' },
-	cw_device_type: { data_table_v2: 'cw_soil_data' }
+	type: 4
 }));
 
 function soilAnalytics(sensor, query) {

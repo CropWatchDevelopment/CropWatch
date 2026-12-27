@@ -163,6 +163,7 @@ export type DeviceOwnerDto = CwDeviceOwner;
 export type DeviceTypeDto = CwDeviceType;
 
 export interface DeviceDto extends CwDevice {
+	/** Only on a single device (GET /devices/:dev_eui): the list has just the `type` id. */
 	cw_device_type: DeviceTypeDto;
 	cw_locations?: Record<string, unknown> | Array<Record<string, unknown>>;
 	cw_device_owners?: DeviceOwnerDto[];

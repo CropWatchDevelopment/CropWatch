@@ -16,9 +16,16 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 	if (!authToken) return { sensors: [] as CompareSensor[], failed: false };
 
 	try {
-		const devices = await locals.services.devices.getAllDevices();
+		// The list has only the id of each sensor's type.
+		const [devices, types] = await Promise.all([
+			locals.services.devices.getAllDevices(),
+			locals.services.devices.getDeviceTypes()
+		]);
+		const soilTypes = new Set(
+			types.filter((type) => type.data_table_v2 === 'cw_soil_data').map((type) => type.id)
+		);
 		const sensors = devices
-			.filter((device) => device.cw_device_type?.data_table_v2 === 'cw_soil_data')
+			.filter((device) => device.type != null && soilTypes.has(device.type))
 			.map((device): CompareSensor => {
 				const location = [device.cw_locations].flat()[0];
 				return {
