@@ -22,12 +22,24 @@
 	const requests = (count: number | null) =>
 		count === null ? CW_EMPTY_VALUE : formatNumber(count);
 
+	function lastActive(user: AdminUserDto): string {
+		if (user.lastActiveAt) return formatDateTime(user.lastActiveAt);
+		// Without a time, only an account that never logged in is sure to be unused.
+		return user.lastLoginAt ? CW_EMPTY_VALUE : m.admin_users_never_logged_in();
+	}
+
 	const columns: CwColumnDef<AdminUserDto>[] = [
 		{
 			key: 'email',
 			header: m.admin_users_col_user(),
 			sortable: true,
 			cell: (user) => user.email ?? user.userId
+		},
+		{
+			key: 'lastActiveAt',
+			header: m.admin_users_col_last_active(),
+			sortable: true,
+			cell: lastActive
 		},
 		{
 			key: 'lastLoginAt',
@@ -64,10 +76,9 @@
 		}
 	];
 
-	/** Whether the date in the last login column is today's. */
-	const loggedInToday = (user: AdminUserDto) =>
-		user.lastLoginAt !== null &&
-		new Date(user.lastLoginAt).toDateString() === new Date().toDateString();
+	/** Whether the date in the last active column is today's. */
+	const activeToday = (user: AdminUserDto) =>
+		!!user.lastActiveAt && new Date(user.lastActiveAt).toDateString() === new Date().toDateString();
 
 	/** The small line below a cell's text. */
 	function detailOf(user: AdminUserDto, column: string): string | null {
@@ -78,7 +89,7 @@
 		return null;
 	}
 
-	// Without a chosen column the rows keep the API's order: the latest login first.
+	// Without a chosen column the rows keep the API's order: the last active first.
 	const loadData = createClientTableLoader(() => data.users, {
 		searchText: (user) => [user.email, user.fullName, user.userId].join(' ')
 	});
@@ -94,7 +105,7 @@
 	<CwCard title={m.admin_users_title()} subtitle={m.admin_users_subtitle()} elevated>
 		<CwDataTable
 			id="admin-users-table"
-			labels={{ ...cwDataTableLabels(), noSort: m.admin_users_latest_login_first() }}
+			labels={{ ...cwDataTableLabels(), noSort: m.admin_users_last_active_first() }}
 			{columns}
 			{loadData}
 			rowKey="userId"
@@ -111,11 +122,11 @@
 					{:else}
 						{text}
 					{/if}
-					{#if col.key === 'lastLoginAt' && loggedInToday(user)}
+					{#if col.key === 'lastActiveAt' && activeToday(user)}
 						<Icon
 							src={STAR_ICON}
-							alt={m.admin_users_logged_in_today()}
-							title={m.admin_users_logged_in_today()}
+							alt={m.admin_users_active_today()}
+							title={m.admin_users_active_today()}
 							class="admin-users__today"
 						/>
 					{/if}

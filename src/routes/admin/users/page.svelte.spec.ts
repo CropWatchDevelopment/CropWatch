@@ -11,13 +11,14 @@ import AdminUsersPage from './+page.svelte';
 const { refreshAll } = vi.hoisted(() => ({ refreshAll: vi.fn(async () => {}) }));
 vi.mock('$app/navigation', () => ({ refreshAll }));
 
-// As the API sends them: the latest login first, never logged in last.
+// As the API sends them: the last active first, never logged in last. Ada stayed logged in.
 const ADA = adminUser({
 	userId: 'user-a',
 	email: 'ada@example.com',
 	fullName: 'Ada Lovelace',
 	createdAt: '2025-03-01T03:00:00Z',
-	lastLoginAt: '2026-12-26T03:00:00Z',
+	lastLoginAt: '2026-10-05T03:00:00Z',
+	lastActiveAt: '2026-12-26T03:00:00Z',
 	requestsToday: 1234,
 	refusedToday: 34,
 	requestsPerDay: 900
@@ -27,6 +28,7 @@ const BOB = adminUser({
 	email: 'bob@example.com',
 	createdAt: '2024-06-10T03:00:00Z',
 	lastLoginAt: '2026-11-02T03:00:00Z',
+	lastActiveAt: '2026-11-03T03:00:00Z',
 	requestsToday: 5,
 	requestsPerDay: 1000
 });
@@ -35,6 +37,7 @@ const CAROL = adminUser({
 	email: 'carol@example.com',
 	createdAt: '2026-01-15T03:00:00Z',
 	lastLoginAt: null,
+	lastActiveAt: null,
 	banned: true
 });
 
@@ -65,19 +68,20 @@ const sortBy = (header: string) => {
 };
 
 describe('admin users page', () => {
-	it('shows logins, creation dates, requests and bans, the latest login first', async () => {
+	it('shows activity, logins, creation dates, requests and bans, the last active first', async () => {
 		render();
 
 		await vi.waitFor(() => expect(rows()).toHaveLength(3));
 		expect(document.title).toBe(`${m.admin_users_title()} - CropWatch`);
 		// Phones choose the order in a box: it names the order the list starts with.
 		expect(document.querySelector('.cw-data-table__mobile-sort')?.textContent).toContain(
-			m.admin_users_latest_login_first()
+			m.admin_users_last_active_first()
 		);
 		expect(rows().map(cells)).toEqual([
 			[
 				'ada@example.com Ada Lovelace',
 				formatDateTime('2026-12-26T03:00:00Z'),
+				formatDateTime('2026-10-05T03:00:00Z'),
 				formatDate('2025-03-01T03:00:00Z'),
 				m.admin_users_banned_no(),
 				`1,234 ${m.admin_users_refused({ count: '34' })}`,
@@ -85,6 +89,7 @@ describe('admin users page', () => {
 			],
 			[
 				'bob@example.com',
+				formatDateTime('2026-11-03T03:00:00Z'),
 				formatDateTime('2026-11-02T03:00:00Z'),
 				formatDate('2024-06-10T03:00:00Z'),
 				m.admin_users_banned_no(),
@@ -93,6 +98,7 @@ describe('admin users page', () => {
 			],
 			[
 				'carol@example.com',
+				m.admin_users_never_logged_in(),
 				m.admin_users_never_logged_in(),
 				formatDate('2026-01-15T03:00:00Z'),
 				m.admin_users_banned_yes(),
@@ -106,12 +112,13 @@ describe('admin users page', () => {
 
 	it.each([
 		[m.admin_users_col_user(), ['ada', 'bob', 'carol'], ['carol', 'bob', 'ada']],
-		[m.admin_users_col_last_login(), ['carol', 'bob', 'ada'], ['ada', 'bob', 'carol']],
+		[m.admin_users_col_last_active(), ['carol', 'bob', 'ada'], ['ada', 'bob', 'carol']],
+		[m.admin_users_col_last_login(), ['carol', 'ada', 'bob'], ['bob', 'ada', 'carol']],
 		[m.admin_users_col_created(), ['bob', 'ada', 'carol'], ['carol', 'ada', 'bob']],
 		[m.admin_users_col_banned(), ['ada', 'bob', 'carol'], ['carol', 'ada', 'bob']],
 		[m.admin_users_col_requests_today(), ['carol', 'bob', 'ada'], ['ada', 'bob', 'carol']],
 		[m.admin_users_col_requests_per_day(), ['carol', 'ada', 'bob'], ['bob', 'ada', 'carol']]
-	])('sorts by "%s", up and down, then goes back to the latest login', async (header, up, down) => {
+	])('sorts by "%s", up and down, then goes back to the last active', async (header, up, down) => {
 		render();
 		await vi.waitFor(() => expect(rows()).toHaveLength(3));
 
@@ -123,16 +130,16 @@ describe('admin users page', () => {
 		await vi.waitFor(() => expect(shown()).toEqual(['ada', 'bob', 'carol']));
 	});
 
-	it('marks the logins of today with a star', async () => {
+	it('marks who was active today with a star, whenever they logged in', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		vi.setSystemTime(new Date(2026, 11, 27, 9));
 		const midnight = new Date(2026, 11, 27).getTime();
-		const lastLogins = [midnight, midnight - 1, null];
+		const lastActive = [midnight, midnight - 1, null];
 		render(
-			lastLogins.map((at, index) =>
+			lastActive.map((at, index) =>
 				adminUser({
 					userId: `user-${index}`,
-					lastLoginAt: at === null ? null : new Date(at).toISOString()
+					lastActiveAt: at === null ? null : new Date(at).toISOString()
 				})
 			)
 		);
@@ -141,7 +148,7 @@ describe('admin users page', () => {
 		const stars = rows().map((row) =>
 			[...row.querySelectorAll('[role="img"]')].map((icon) => icon.getAttribute('aria-label'))
 		);
-		expect(stars).toEqual([[m.admin_users_logged_in_today()], [], []]);
+		expect(stars).toEqual([[m.admin_users_active_today()], [], []]);
 	});
 
 	it('searches by email, name or user id, ignoring case', async () => {
@@ -177,11 +184,12 @@ describe('admin users page', () => {
 		await vi.waitFor(() => expect(refreshAll).toHaveBeenCalledOnce());
 	});
 
-	it('shows a dash for requests that are not known, and the id of an account without email', async () => {
+	it('shows a dash for activity and requests that are not known, and the id of an account without email', async () => {
 		render([
 			adminUser({
 				userId: 'user-d',
 				email: null,
+				lastActiveAt: null,
 				requestsToday: null,
 				refusedToday: null,
 				requestsPerDay: null
@@ -190,7 +198,8 @@ describe('admin users page', () => {
 
 		await vi.waitFor(() => expect(rows()).toHaveLength(1));
 		expect(cells(rows()[0])[0]).toBe('user-d');
-		expect(cells(rows()[0]).slice(4)).toEqual([CW_EMPTY_VALUE, CW_EMPTY_VALUE]);
+		expect(cells(rows()[0])[1]).toBe(CW_EMPTY_VALUE);
+		expect(cells(rows()[0]).slice(5)).toEqual([CW_EMPTY_VALUE, CW_EMPTY_VALUE]);
 	});
 
 	it('says when the users could not be loaded', () => {

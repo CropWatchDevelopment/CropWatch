@@ -8,6 +8,7 @@ export function adminUser(overrides: Partial<AdminUserDto> = {}): AdminUserDto {
 		fullName: null,
 		createdAt: '2025-03-01T03:00:00Z',
 		lastLoginAt: '2026-12-26T03:00:00Z',
+		lastActiveAt: '2026-12-26T03:00:00Z',
 		banned: false,
 		requestsToday: 0,
 		refusedToday: 0,
