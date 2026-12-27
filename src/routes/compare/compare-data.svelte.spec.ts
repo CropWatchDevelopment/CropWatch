@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SoilAnalyticsDto, SoilAnalyticsQuery } from '#lib/api/v2/dtos.ts';
-import { report } from '#lib/testing/soil-analytics.ts';
+import type { SensorAnalyticsDto, SensorAnalyticsQuery } from '#lib/api/v2/dtos.ts';
+import { report } from '#lib/testing/sensor-analytics.ts';
 import { CompareData } from './compare-data.svelte.ts';
 
-const query = (devEui: string): SoilAnalyticsQuery => ({
+const query = (devEui: string): SensorAnalyticsQuery => ({
 	devEui,
 	from: '2026-11-21',
 	to: '2026-11-23',
@@ -12,7 +12,7 @@ const query = (devEui: string): SoilAnalyticsQuery => ({
 
 describe('CompareData', () => {
 	it('loads both sides and asks for each only once', async () => {
-		const fetcher = vi.fn(async ({ devEui }: SoilAnalyticsQuery) => report({ devEui }));
+		const fetcher = vi.fn(async ({ devEui }: SensorAnalyticsQuery) => report({ devEui }));
 		const data = new CompareData({ fetcher });
 
 		const loading = data.load(query('A'), query('B'));
@@ -27,7 +27,7 @@ describe('CompareData', () => {
 	});
 
 	it('drops an older request that a newer one replaced', async () => {
-		const answers = new Map<string, (dto: SoilAnalyticsDto) => void>();
+		const answers = new Map<string, (dto: SensorAnalyticsDto) => void>();
 		const signals: AbortSignal[] = [];
 		const data = new CompareData({
 			fetcher: ({ devEui }, { signal }) => {

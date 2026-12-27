@@ -1,12 +1,12 @@
-import type { SoilAnalyticsDto, SoilAnalyticsQuery } from '#lib/api/v2/dtos.ts';
+import type { SensorAnalyticsDto, SensorAnalyticsQuery } from '#lib/api/v2/dtos.ts';
 
-export type CompareReports = readonly [SoilAnalyticsDto, SoilAnalyticsDto];
+export type CompareReports = readonly [SensorAnalyticsDto, SensorAnalyticsDto];
 
 interface CompareDataOptions {
 	fetcher: (
-		query: SoilAnalyticsQuery,
+		query: SensorAnalyticsQuery,
 		options: { signal: AbortSignal }
-	) => Promise<SoilAnalyticsDto>;
+	) => Promise<SensorAnalyticsDto>;
 }
 
 /**
@@ -23,14 +23,14 @@ export class CompareData {
 	readonly #fetcher: CompareDataOptions['fetcher'];
 	// Not shown anywhere, so it does not have to be reactive.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	readonly #loaded = new Map<string, SoilAnalyticsDto>();
+	readonly #loaded = new Map<string, SensorAnalyticsDto>();
 	#abort: AbortController | null = null;
 
 	public constructor({ fetcher }: CompareDataOptions) {
 		this.#fetcher = fetcher;
 	}
 
-	public async load(first: SoilAnalyticsQuery, second: SoilAnalyticsQuery): Promise<void> {
+	public async load(first: SensorAnalyticsQuery, second: SensorAnalyticsQuery): Promise<void> {
 		this.cancel();
 		const abort = new AbortController();
 		this.#abort = abort;
@@ -55,7 +55,7 @@ export class CompareData {
 		this.#abort?.abort();
 	}
 
-	async #get(query: SoilAnalyticsQuery, signal: AbortSignal): Promise<SoilAnalyticsDto> {
+	async #get(query: SensorAnalyticsQuery, signal: AbortSignal): Promise<SensorAnalyticsDto> {
 		const key = JSON.stringify([query.devEui, query.from, query.to, query.timezone]);
 		const loaded = this.#loaded.get(key) ?? (await this.#fetcher(query, { signal }));
 		this.#loaded.set(key, loaded);

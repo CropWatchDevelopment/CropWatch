@@ -71,9 +71,9 @@ import {
 	type TelemetryRepository
 } from '#lib/api/repositories/telemetry.repository.ts';
 import {
-	HttpSoilAnalyticsRepository,
-	type SoilAnalyticsRepository
-} from '#lib/api/v2/repositories/soil-analytics.repository.ts';
+	HttpSensorAnalyticsRepository,
+	type SensorAnalyticsRepository
+} from '#lib/api/v2/repositories/sensor-analytics.repository.ts';
 import type { ApiEndpointConfig } from '#lib/config/public.ts';
 
 /**
@@ -108,7 +108,7 @@ export interface AppServices {
 	reports: ReportRepository;
 	rules: RuleRepository;
 	/** A soil sensor over a period, for the compare page (API v2). */
-	soilAnalytics: SoilAnalyticsRepository;
+	sensorAnalytics: SensorAnalyticsRepository;
 	telemetry: TelemetryRepository;
 }
 
@@ -144,7 +144,7 @@ export function createAppServices(
 		relays: new HttpRelayRepository(http),
 		reports: new HttpReportRepository(http, endpoints),
 		rules: new HttpRuleRepository(http, endpoints),
-		soilAnalytics: new HttpSoilAnalyticsRepository(httpV2),
+		sensorAnalytics: new HttpSensorAnalyticsRepository(httpV2),
 		telemetry: new HttpTelemetryRepository(http)
 	};
 }

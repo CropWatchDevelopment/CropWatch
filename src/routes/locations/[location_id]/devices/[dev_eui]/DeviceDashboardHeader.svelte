@@ -27,7 +27,7 @@
 		activeRange: RangeSelection | null;
 		/** The API lets the caller add, edit and delete this device's notes. */
 		canWriteNotes: boolean;
-		/** The compare page with this sensor; only soil sensors have one. */
+		/** The compare page with this sensor; relays have none. */
 		compareHref?: string;
 		controlsDisabled: boolean;
 		devEui: string;

@@ -27,7 +27,7 @@
 	const app = getAppContext();
 	const services = getServices();
 	const compare = new CompareData({
-		fetcher: (query, options) => services.soilAnalytics.getAnalytics(query, options)
+		fetcher: (query, options) => services.sensorAnalytics.getAnalytics(query, options)
 	});
 
 	/** Empty on the server, which does not know the browser's time zone. */
@@ -44,15 +44,7 @@
 		naturalSort(data.sensors, (sensor) => sensor.name, { locale: getUiLocale() })
 	);
 	const today = $derived(timezone ? todayIn(timezone) : '');
-	const selection = $derived(
-		today
-			? readSelection(
-					page.url.searchParams,
-					sensors.map((sensor) => sensor.devEui),
-					today
-				)
-			: null
-	);
+	const selection = $derived(today ? readSelection(page.url.searchParams, sensors, today) : null);
 
 	function load() {
 		if (!selection) return;

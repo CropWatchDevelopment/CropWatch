@@ -1,14 +1,17 @@
 import type { PageServerLoad } from './$types';
+import { compareKind, type CompareKind } from './compare-kind';
 
-/** A soil sensor in the pickers. */
+/** A sensor in the pickers. */
 export interface CompareSensor {
 	devEui: string;
 	name: string;
 	locationName: string | null;
+	/** Only sensors of the same kind are compared. */
+	kind: CompareKind;
 }
 
 /**
- * The caller's soil sensors. The readings load in the browser: only it knows
+ * The caller's sensors that can be compared. The readings load in the browser: only it knows
  * the time zone when the settings have none.
  */
 export const load: PageServerLoad = async ({ locals, parent }) => {
@@ -21,19 +24,20 @@ export const load: PageServerLoad = async ({ locals, parent }) => {
 			locals.services.devices.getAllDevices(),
 			locals.services.devices.getDeviceTypes()
 		]);
-		const soilTypes = new Set(
-			types.filter((type) => type.data_table_v2 === 'cw_soil_data').map((type) => type.id)
-		);
-		const sensors = devices
-			.filter((device) => device.type != null && soilTypes.has(device.type))
-			.map((device): CompareSensor => {
-				const location = [device.cw_locations].flat()[0];
-				return {
+		const kinds = new Map(types.map((type) => [type.id, compareKind(type)]));
+		const sensors = devices.flatMap((device): CompareSensor[] => {
+			const kind = device.type == null ? null : kinds.get(device.type);
+			if (!kind) return [];
+			const location = [device.cw_locations].flat()[0];
+			return [
+				{
 					devEui: device.dev_eui,
 					name: device.name || device.dev_eui,
-					locationName: typeof location?.name === 'string' ? location.name : null
-				};
-			});
+					locationName: typeof location?.name === 'string' ? location.name : null,
+					kind
+				}
+			];
+		});
 		return { sensors, failed: false };
 	} catch (error) {
 		console.error('[compare] Failed to load the sensors:', error);

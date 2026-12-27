@@ -11,6 +11,7 @@
 	import Icon from '#lib/components/Icon.svelte';
 	import { AppNotice } from '#lib/components/layout/index.ts';
 	import { getIntlLocale } from '#lib/i18n/format.ts';
+	import CHART_ICON from '#lib/images/icons/bar_chart.svg';
 	import CLOUD_ICON from '#lib/images/icons/cloud.svg';
 	import LIGHT_ICON from '#lib/images/icons/lightbulb.svg';
 	import TABLE_ICON from '#lib/images/icons/table.svg';
@@ -49,7 +50,14 @@
 	const changes = $derived(compareChanges(reports, preferences));
 	const rest = $derived(changes.length - SHORT_LIST);
 	const listed = $derived(allChanges || print ? changes : changes.slice(0, SHORT_LIST));
-	const icons = { climate: climateIcon, light: lightIcon, root: rootIcon };
+	const icons = {
+		climate: climateIcon,
+		light: lightIcon,
+		weather: climateIcon,
+		root: rootIcon,
+		water: rootIcon,
+		traffic: trafficIcon
+	};
 	const groups = $derived(
 		compareGroups(reports, preferences).map((group) => ({ ...group, icon: icons[group.id] }))
 	);
@@ -77,6 +85,7 @@
 
 {#snippet climateIcon()}<Icon src={CLOUD_ICON} class="compare-icon" />{/snippet}
 {#snippet lightIcon()}<Icon src={LIGHT_ICON} class="compare-icon" />{/snippet}
+{#snippet trafficIcon()}<Icon src={CHART_ICON} class="compare-icon" />{/snippet}
 {#snippet rootIcon()}<Icon src={WATER_ICON} class="compare-icon" />{/snippet}
 
 <div class="report" class:report--print={print}>
@@ -135,16 +144,20 @@
 		</CwCard>
 	{/if}
 
-	{#if hours && !print}
-		<CwCard title={hours.title} headingLevel={2}>
-			<CwCompareHours
-				label={hours.title}
-				{sides}
-				values={hours.values}
-				unit={hours.unit}
-				{locale}
-			/>
-		</CwCard>
+	{#if !print}
+		{#each hours as card (card.id)}
+			<CwCard title={card.title} headingLevel={2}>
+				<CwCompareHours
+					label={card.title}
+					{sides}
+					values={card.values}
+					unit={card.unit}
+					digits={card.digits}
+					labels={{ warmer: card.higher }}
+					{locale}
+				/>
+			</CwCard>
+		{/each}
 	{/if}
 
 	{#if days.length > 0}

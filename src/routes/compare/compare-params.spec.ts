@@ -4,13 +4,17 @@ import {
 	countDays,
 	isPeriod,
 	previousPeriod,
+	sameKind,
 	readSelection,
 	todayIn,
 	writeSelection,
 	type CompareSelection
 } from './compare-params';
 
-const SENSORS = ['A', 'B', 'C'];
+const SENSORS = [
+	...['A', 'B', 'C'].map((devEui) => ({ devEui, kind: 'soil' })),
+	{ devEui: 'AIR', kind: 'air' }
+];
 const TODAY = '2026-12-05';
 const read = (query: string) => readSelection(new URLSearchParams(query), SENSORS, TODAY);
 
@@ -80,6 +84,16 @@ describe('readSelection', () => {
 		'dev_eui_a=unknown&dev_eui_b=unknown'
 	])('falls back to the defaults for %s', (query) => {
 		expect(read(query)).toEqual(read(''));
+	});
+
+	it('does not compare sensors of different kinds', () => {
+		expect(read('dev_eui_a=AIR&dev_eui_b=B')).toMatchObject({
+			mode: 'periods',
+			sensorA: 'AIR',
+			sensorB: 'AIR'
+		});
+		expect(sameKind(SENSORS, 'B').map(({ devEui }) => devEui)).toEqual(['A', 'C']);
+		expect(sameKind(SENSORS, 'AIR')).toEqual([]);
 	});
 
 	it('has nothing to compare without a sensor', () => {

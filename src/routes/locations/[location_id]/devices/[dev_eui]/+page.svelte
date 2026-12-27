@@ -23,6 +23,7 @@
 	import type { PageProps } from './$types';
 	import { onDestroy } from 'svelte';
 	import { onAppForeground } from '#lib/utils/onAppForeground.ts';
+	import { compareKind } from '../../../../compare/compare-kind';
 	import DeviceDashboardHeader from './DeviceDashboardHeader.svelte';
 	import { DeviceDashboard } from './device-dashboard.svelte';
 	import {
@@ -72,7 +73,7 @@
 	let weatherStation = $derived(isWeatherStation(data.dataTable, data.device));
 	let rangeOptions = $derived(getRangeOptions());
 	let compareHref = $derived(
-		data.dataTable === 'cw_soil_data'
+		compareKind(data.device?.cw_device_type)
 			? `/compare?${new URLSearchParams({ dev_eui_a: dashboard.devEui, backTo: `/locations/${dashboard.locationId}/devices/${dashboard.devEui}` })}`
 			: undefined
 	);
