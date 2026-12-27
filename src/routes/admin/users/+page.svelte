@@ -15,6 +15,7 @@
 		CwDataTable,
 		type CwColumnDef
 	} from '@cropwatchdevelopment/cwui';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -80,6 +81,18 @@
 	const activeToday = (user: AdminUserDto) =>
 		!!user.lastActiveAt && new Date(user.lastActiveAt).toDateString() === new Date().toDateString();
 
+	// The server's day is not the viewer's, so the number appears once in the browser.
+	let mounted = $state(false);
+	onMount(() => {
+		mounted = true;
+	});
+	/** How many accounts have a star. Null: not known, as nobody's last activity is. */
+	const activeCount = $derived(
+		mounted && data.users.some((user) => user.lastActiveAt)
+			? data.users.filter(activeToday).length
+			: null
+	);
+
 	/** The small line below a cell's text. */
 	function detailOf(user: AdminUserDto, column: string): string | null {
 		if (column === 'email') return user.fullName;
@@ -102,6 +115,21 @@
 {#if data.loadFailed}
 	<AppNotice tone="danger"><p>{m.admin_users_load_failed()}</p></AppNotice>
 {:else}
+	<CwCard padded={false} elevated class="admin-users__active-card">
+		<div class="admin-users__active">
+			<div class="admin-users__active-head">
+				{m.admin_users_active_today()}
+				<Icon src={STAR_ICON} class="admin-users__today" />
+			</div>
+			<div class="admin-users__active-value">
+				{activeCount === null ? CW_EMPTY_VALUE : formatNumber(activeCount)}
+			</div>
+			<div class="admin-users__active-of">
+				{m.admin_users_active_today_of({ total: formatNumber(data.users.length) })}
+			</div>
+		</div>
+	</CwCard>
+
 	<CwCard title={m.admin_users_title()} subtitle={m.admin_users_subtitle()} elevated>
 		<CwDataTable
 			id="admin-users-table"
@@ -138,6 +166,43 @@
 {/if}
 
 <style>
+	:global(.admin-users__active-card) {
+		flex-shrink: 0;
+		width: 100%;
+		max-width: 16rem;
+	}
+
+	.admin-users__active {
+		display: flex;
+		flex-direction: column;
+		gap: 0.625rem;
+	}
+
+	.admin-users__active-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--cw-space-2);
+		color: var(--cw-text-muted);
+		font-size: 0.8125rem;
+		font-weight: var(--cw-font-semibold);
+	}
+
+	.admin-users__active-value {
+		color: var(--cw-text-primary);
+		font-size: var(--cw-text-3xl);
+		font-weight: var(--cw-font-bold);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+		line-height: 1;
+	}
+
+	.admin-users__active-of {
+		color: var(--cw-text-muted);
+		font-size: 0.8125rem;
+	}
+
+	.admin-users__active-head :global(.admin-users__today),
 	.admin-users__cell :global(.admin-users__today) {
 		width: 1.125rem;
 		height: 1.125rem;

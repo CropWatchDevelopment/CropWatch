@@ -60,6 +60,8 @@ const rows = () => [
 const cells = (row: HTMLTableRowElement) =>
 	[...row.querySelectorAll('td')].map((td) => td.textContent?.replace(/\s+/g, ' ').trim());
 const shown = () => rows().map((row) => cells(row)[0]?.split('@')[0]);
+const activeCard = () =>
+	document.querySelector('.admin-users__active-card')?.textContent?.replace(/\s+/g, ' ').trim();
 const sortBy = (header: string) => {
 	[...document.querySelectorAll<HTMLButtonElement>('button.cw-data-table__sort-btn')]
 		.find((button) => button.textContent?.includes(header))
@@ -149,6 +151,17 @@ describe('admin users page', () => {
 			[...row.querySelectorAll('[role="img"]')].map((icon) => icon.getAttribute('aria-label'))
 		);
 		expect(stars).toEqual([[m.admin_users_active_today()], [], []]);
+		expect(activeCard()).toBe(
+			`${m.admin_users_active_today()} 1 ${m.admin_users_active_today_of({ total: '3' })}`
+		);
+	});
+
+	it('counts nobody on a day without activity', () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(new Date(2027, 0, 1, 9));
+		render();
+
+		expect(activeCard()).toContain(` 0 ${m.admin_users_active_today_of({ total: '3' })}`);
 	});
 
 	it('searches by email, name or user id, ignoring case', async () => {
@@ -198,6 +211,7 @@ describe('admin users page', () => {
 
 		await vi.waitFor(() => expect(rows()).toHaveLength(1));
 		expect(cells(rows()[0])[0]).toBe('user-d');
+		expect(activeCard()).toContain(` ${CW_EMPTY_VALUE} `);
 		expect(cells(rows()[0])[1]).toBe(CW_EMPTY_VALUE);
 		expect(cells(rows()[0]).slice(5)).toEqual([CW_EMPTY_VALUE, CW_EMPTY_VALUE]);
 	});
@@ -209,5 +223,6 @@ describe('admin users page', () => {
 			m.admin_users_load_failed()
 		);
 		expect(document.getElementById('admin-users-table')).toBeNull();
+		expect(activeCard()).toBeUndefined();
 	});
 });

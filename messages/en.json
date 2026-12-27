@@ -1580,6 +1580,7 @@
 	"admin_users_col_requests_per_day": "Requests per day",
 	"admin_users_last_active_first": "Last active first",
 	"admin_users_active_today": "Active today",
+	"admin_users_active_today_of": "of {total} accounts",
 	"admin_users_never_logged_in": "Never",
 	"admin_users_banned_yes": "Yes",
 	"admin_users_banned_no": "No",

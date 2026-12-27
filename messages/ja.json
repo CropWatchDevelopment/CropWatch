@@ -1580,6 +1580,7 @@
 	"admin_users_col_requests_per_day": "1日あたりのリクエスト数",
 	"admin_users_last_active_first": "最終利用が新しい順",
 	"admin_users_active_today": "今日利用",
+	"admin_users_active_today_of": "全 {total} アカウント中",
 	"admin_users_never_logged_in": "なし",
 	"admin_users_banned_yes": "はい",
 	"admin_users_banned_no": "いいえ",
