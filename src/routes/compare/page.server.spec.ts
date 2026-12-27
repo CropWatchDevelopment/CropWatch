@@ -33,9 +33,9 @@ describe('compare load', () => {
 		const locals = testLocals();
 		locals.services.devices.getDeviceTypes.mockResolvedValue(TYPES);
 		locals.services.devices.getAllDevices.mockResolvedValue([
-			device('1', SOIL, { cw_locations: { name: 'House 1' } }),
+			device('1', SOIL, { location_id: 7, cw_locations: { name: 'House 1' } }),
 			device('2', AIR),
-			device('3', SOIL, { cw_locations: [{ name: 'House 2' }], name: '' }),
+			device('3', SOIL, { location_id: 8, cw_locations: [{ name: 'House 2' }], name: '' }),
 			device('4', null),
 			device('5', SOIL),
 			device('6', RELAY)
@@ -43,13 +43,25 @@ describe('compare load', () => {
 
 		await expect(run(locals)).resolves.toEqual({
 			sensors: [
-				{ devEui: '1', name: 'Sensor 1', locationName: 'House 1', kind: 'soil' },
-				{ devEui: '2', name: 'Sensor 2', locationName: null, kind: 'co2' },
-				{ devEui: '3', name: '3', locationName: 'House 2', kind: 'soil' },
-				{ devEui: '5', name: 'Sensor 5', locationName: null, kind: 'soil' }
+				{ devEui: '1', name: 'Sensor 1', locationId: 7, locationName: 'House 1', kind: 'soil' },
+				{ devEui: '2', name: 'Sensor 2', locationId: null, locationName: null, kind: 'co2' },
+				{ devEui: '3', name: '3', locationId: 8, locationName: 'House 2', kind: 'soil' },
+				{ devEui: '5', name: 'Sensor 5', locationId: null, locationName: null, kind: 'soil' }
 			],
 			failed: false
 		});
+	});
+
+	it("leaves other people's sensors out for staff, who get everybody's", async () => {
+		const locals = testLocals();
+		locals.jwt = { ...locals.jwt, sub: 'me', email: 'me@cropwatch.io' } as typeof locals.jwt;
+		locals.services.devices.getDeviceTypes.mockResolvedValue(TYPES);
+		locals.services.devices.getAllDevices.mockResolvedValue([
+			device('1', SOIL, { user_id: 'me' }),
+			device('2', SOIL, { user_id: 'customer', cw_device_owners: [] })
+		]);
+		const { sensors } = (await run(locals)) as { sensors: { devEui: string }[] };
+		expect(sensors.map((sensor) => sensor.devEui)).toEqual(['1']);
 	});
 
 	it('says so when the sensors do not load', async () => {

@@ -10,6 +10,7 @@
 	import { cwDateTimeRangePickerLabels, cwDropdownLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { naturalSort } from '#lib/utils/natural-sort.ts';
 	import type { CompareSensor } from './+page.server';
 	import {
 		countDays,
@@ -40,10 +41,21 @@
 	let choosing = $state(false);
 
 	const names = $derived(new Map(sensors.map((sensor) => [sensor.devEui, sensor.name])));
-	const toOption = ({ devEui, name, locationName }: CompareSensor) => ({
+	const toOption = ({ devEui, name, locationId }: CompareSensor) => ({
 		value: devEui,
-		label: locationName ? `${name} · ${locationName}` : name
+		label: name,
+		group: locationId ?? undefined
 	});
+	/** One heading per location, by name. */
+	const locationGroups = $derived(
+		naturalSort(
+			[...new Map(sensors.map((sensor) => [sensor.locationId, sensor.locationName]))].flatMap(
+				([value, label]) => (value === null || !label ? [] : [{ value, label }])
+			),
+			(group) => group.label,
+			{ locale }
+		)
+	);
 	const sides = $derived([
 		{ id: 'a' as const, sensor: selection.sensorA, period: selection.periodA },
 		{ id: 'b' as const, sensor: selection.sensorB, period: selection.periodB }
@@ -69,8 +81,8 @@
 	/** A sensor to compare with: at the same location if there is one. */
 	function otherSensor(devEui: string): string | undefined {
 		const others = sameKind(sensors, devEui);
-		const place = sensors.find((sensor) => sensor.devEui === devEui)?.locationName;
-		return (others.find(({ locationName }) => locationName === place) ?? others[0])?.devEui;
+		const place = sensors.find((sensor) => sensor.devEui === devEui)?.locationId;
+		return (others.find(({ locationId }) => locationId === place) ?? others[0])?.devEui;
 	}
 
 	function comparePeriods(sensorA: string) {
@@ -169,6 +181,7 @@
 						label={m.compare_sensor()}
 						labels={cwDropdownLabels()}
 						options={optionsFor(side.id)}
+						groups={locationGroups}
 						value={side.sensor}
 						searchable={sensors.length > 8}
 						searchPlaceholder={m.compare_sensor_search()}

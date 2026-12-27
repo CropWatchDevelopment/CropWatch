@@ -1,5 +1,7 @@
 import { toCoordinates } from '#lib/agronomy/solar.ts';
 import { PermissionLevel } from '#lib/constants/permissions.ts';
+import { compareKind } from '../../../../compare/compare-kind';
+import { isOwnSensor } from '../../../../compare/own-sensors';
 import type { LayoutServerLoad } from './$types';
 
 /**
@@ -25,6 +27,7 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 			dataTable: null as string | null,
 			permissionLevel: PermissionLevel.DISABLED,
 			canWriteNotes: false,
+			canCompare: false,
 			locationCoordinates: null
 		};
 	}
@@ -59,6 +62,8 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 			permissionLevel,
 			// The API's own NoteWrite decision (owner, org role, staff, grant).
 			canWriteNotes: device.can_write_notes === true,
+			// The compare page would not list any other sensor.
+			canCompare: compareKind(device.cw_device_type) !== null && isOwnSensor(device, locals.jwt),
 			// The location's latitude/longitude (sunrise/sunset for light targets).
 			locationCoordinates: toCoordinates(location?.lat, location?.long)
 		};
@@ -72,6 +77,7 @@ export const load: LayoutServerLoad = async ({ params, locals }) => {
 			dataTable: null as string | null,
 			permissionLevel: PermissionLevel.DISABLED,
 			canWriteNotes: false,
+			canCompare: false,
 			locationCoordinates: null
 		};
 	}

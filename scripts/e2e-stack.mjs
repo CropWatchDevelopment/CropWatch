@@ -250,8 +250,8 @@ const SENSORS = [
 ].map(([name, type], index) => ({
 	dev_eui: `A84041000000010${index}`,
 	name,
-	location_id: 1,
-	cw_locations: { name: 'Demo farm' },
+	location_id: 1 + (index % 3),
+	cw_locations: { name: ['Demo farm', 'Demo house 10', 'Demo house 2'][index % 3] },
 	type
 }));
 
