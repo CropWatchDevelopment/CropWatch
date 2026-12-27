@@ -8,7 +8,10 @@ CWUI and this app.
 The design was approved on 2026-12-27 and the page is built. Where the rest of this document
 differs from this list, the list is right:
 
-- **No database change.** `GET /v2/soil/:dev_eui/analytics` reads the readings themselves, for at
+- **Every kind of sensor, not only soil.** Two sensors of the same kind can be compared: CO₂,
+  temperature/humidity, temperature only, weather stations, soil, water level, and people and
+  vehicle counters (`src/routes/compare/compare-kind.ts`). Relays are switches and are left out.
+- **No database change.** `GET /v2/devices/:dev_eui/analytics` reads the readings themselves, for at
   most 31 days per side, so there is no hourly table and all history can be compared.
 - **The move to `src/core` is not needed for it.** The v2 module imports from where the code is now.
 - **Numbers instead of sentences.** "What changed" lists the clearest differences as rows; the

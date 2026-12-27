@@ -64,7 +64,7 @@ describe('createServerServices', () => {
 			config: testPublicConfig({ apiV2BaseUrl: `${TEST_API_BASE_URL}/v2` })
 		});
 
-		await services.soilAnalytics.getAnalytics({
+		await services.sensorAnalytics.getAnalytics({
 			devEui: 'DEV-1',
 			from: '2026-11-21',
 			to: '2026-12-04',
@@ -72,7 +72,7 @@ describe('createServerServices', () => {
 		});
 
 		const request = fake.onlyRequest();
-		expect(request.path).toMatch(/^\/v2\/soil\/DEV-1\/analytics\?/);
+		expect(request.path).toMatch(/^\/v2\/devices\/DEV-1\/analytics\?/);
 		expect(request.headers.get('authorization')).toBe('Bearer jwt-1');
 	});
 

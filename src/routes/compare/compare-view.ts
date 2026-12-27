@@ -6,10 +6,11 @@ import {
 } from '@cropwatchdevelopment/cwui';
 import type { PreferencesDto } from '#lib/api/api.dtos.ts';
 import type {
-	SoilAnalyticsDayDto,
-	SoilAnalyticsSummaryDto,
-	SoilAnalyticsTargetsDto,
-	SoilTargetBandDto
+	SensorAnalyticsDayDto,
+	SensorAnalyticsHourDto,
+	SensorAnalyticsSummaryDto,
+	SensorAnalyticsTargetsDto,
+	TargetBandDto
 } from '#lib/api/v2/dtos.ts';
 import { formatDate, getIntlLocale, getUiLocale } from '#lib/i18n/format.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -21,17 +22,43 @@ type Preferences = PreferencesDto | null | undefined;
 type Pair = [number | null, number | null];
 
 /** How a figure is converted and written. */
-type Kind = 'temperature' | 'temperatureDifference' | 'co2' | 'ec' | 'share' | 'percent' | 'number';
-export type CompareGroupId = 'climate' | 'light' | 'root';
+type Kind =
+	| 'temperature'
+	| 'temperatureDifference'
+	| 'co2'
+	| 'ec'
+	| 'pressure'
+	| 'rain'
+	| 'wind'
+	| 'waterLevel'
+	| 'share'
+	| 'percent'
+	| 'number';
+
+/** The sensor field whose unit a kind of figure has (see `#lib/units`). */
+const UNIT_FIELD: Partial<Record<Kind, string>> = {
+	temperature: 'temperature_c',
+	temperatureDifference: 'temperature_c',
+	co2: 'co2',
+	ec: 'ec',
+	pressure: 'pressure',
+	rain: 'rainfall',
+	wind: 'wind_speed',
+	waterLevel: 'deapth_cm'
+};
+
+export type CompareGroupId = 'climate' | 'light' | 'weather' | 'root' | 'water' | 'traffic';
 
 interface Metric {
-	key: keyof SoilAnalyticsSummaryDto;
+	key: keyof SensorAnalyticsSummaryDto;
 	group: CompareGroupId;
 	label: () => string;
 	kind: Kind;
 	digits: number;
 	/** Under the name: a long unit or an explanation. */
 	note?: () => string;
+	/** Not for soil sensors: their page is about the soil and the day and night around it. */
+	notForSoil?: boolean;
 	/** The difference as a percentage of the first side. */
 	relative?: boolean;
 	/** Smaller differences count as the same. In canonical units, or a share of the first side. */
@@ -40,9 +67,43 @@ interface Metric {
 	clear: number;
 	/** A clear difference is also at least this share of the first side. */
 	clearShare?: number;
+	/** ... and at least this much, for counts. */
+	clearMin?: number;
+	/** Left out when it is 0 on both sides. */
+	hideZero?: boolean;
 }
 
 const METRICS: Metric[] = [
+	{
+		key: 'temperature',
+		group: 'climate',
+		label: m.compare_temperature,
+		kind: 'temperature',
+		digits: 1,
+		same: 0.5,
+		clear: 1,
+		notForSoil: true
+	},
+	{
+		key: 'temperatureMax',
+		group: 'climate',
+		label: m.compare_temperature_max,
+		kind: 'temperature',
+		digits: 1,
+		same: 0.5,
+		clear: 2,
+		notForSoil: true
+	},
+	{
+		key: 'temperatureMin',
+		group: 'climate',
+		label: m.compare_temperature_min,
+		kind: 'temperature',
+		digits: 1,
+		same: 0.5,
+		clear: 2,
+		notForSoil: true
+	},
 	{
 		key: 'dayTemperature',
 		group: 'climate',
@@ -99,6 +160,26 @@ const METRICS: Metric[] = [
 		clear: 100
 	},
 	{
+		key: 'co2Night',
+		group: 'climate',
+		label: m.compare_co2_night,
+		kind: 'co2',
+		digits: 0,
+		same: 30,
+		clear: 100,
+		notForSoil: true
+	},
+	{
+		key: 'co2Max',
+		group: 'climate',
+		label: m.compare_co2_max,
+		kind: 'co2',
+		digits: 0,
+		same: 50,
+		clear: 200,
+		notForSoil: true
+	},
+	{
 		key: 'light',
 		group: 'light',
 		label: m.compare_light,
@@ -110,6 +191,26 @@ const METRICS: Metric[] = [
 		clear: 0.1
 	},
 	{
+		key: 'illuminance',
+		group: 'light',
+		label: m.compare_illuminance,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.15,
+		note: () => 'lux',
+		relative: true
+	},
+	{
+		key: 'uvMax',
+		group: 'light',
+		label: m.compare_uv_max,
+		kind: 'number',
+		digits: 1,
+		same: 0.3,
+		clear: 1
+	},
+	{
 		key: 'dayTemperatureInTarget',
 		group: 'light',
 		label: m.compare_day_temperature_in_target,
@@ -118,6 +219,43 @@ const METRICS: Metric[] = [
 		digits: 0,
 		same: 3,
 		clear: 10
+	},
+	{
+		key: 'rain',
+		group: 'weather',
+		label: m.compare_rain,
+		kind: 'rain',
+		digits: 1,
+		same: 0.3,
+		clear: 1,
+		clearShare: 0.2
+	},
+	{
+		key: 'windSpeed',
+		group: 'weather',
+		label: m.compare_wind_speed,
+		kind: 'wind',
+		digits: 1,
+		same: 0.3,
+		clear: 1
+	},
+	{
+		key: 'windMax',
+		group: 'weather',
+		label: m.compare_wind_max,
+		kind: 'wind',
+		digits: 1,
+		same: 1,
+		clear: 3
+	},
+	{
+		key: 'pressure',
+		group: 'weather',
+		label: m.compare_pressure,
+		kind: 'pressure',
+		digits: 0,
+		same: 1,
+		clear: 5
 	},
 	{
 		key: 'soilTemperature',
@@ -175,6 +313,117 @@ const METRICS: Metric[] = [
 		digits: 1,
 		same: 0.1,
 		clear: 0.3
+	},
+	{
+		key: 'waterLevel',
+		group: 'water',
+		label: m.compare_water_level,
+		kind: 'waterLevel',
+		digits: 0,
+		same: 3,
+		clear: 20
+	},
+	{
+		key: 'waterLevelMax',
+		group: 'water',
+		label: m.compare_water_level_max,
+		kind: 'waterLevel',
+		digits: 0,
+		same: 3,
+		clear: 30
+	},
+	{
+		key: 'waterLevelMin',
+		group: 'water',
+		label: m.compare_water_level_min,
+		kind: 'waterLevel',
+		digits: 0,
+		same: 3,
+		clear: 30
+	},
+	{
+		key: 'people',
+		group: 'traffic',
+		label: m.compare_people,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
+	},
+	{
+		key: 'bicycles',
+		group: 'traffic',
+		label: m.compare_bicycles,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
+	},
+	{
+		key: 'motorcycles',
+		group: 'traffic',
+		label: m.compare_motorcycles,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
+	},
+	{
+		key: 'cars',
+		group: 'traffic',
+		label: m.compare_cars,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
+	},
+	{
+		key: 'trucks',
+		group: 'traffic',
+		label: m.compare_trucks,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
+	},
+	{
+		key: 'buses',
+		group: 'traffic',
+		label: m.compare_buses,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
+	},
+	{
+		key: 'trains',
+		group: 'traffic',
+		label: m.compare_trains,
+		kind: 'number',
+		digits: 0,
+		same: 0.05,
+		clear: 0.1,
+		relative: true,
+		clearMin: 5,
+		hideZero: true
 	}
 ];
 
@@ -184,44 +433,36 @@ export const SHORT_LIST = 5;
 const GROUPS: { id: CompareGroupId; title: () => string }[] = [
 	{ id: 'climate', title: m.compare_group_climate },
 	{ id: 'light', title: m.compare_group_light },
-	{ id: 'root', title: m.compare_group_root }
+	{ id: 'weather', title: m.compare_group_weather },
+	{ id: 'root', title: m.compare_group_root },
+	{ id: 'water', title: m.compare_group_water },
+	{ id: 'traffic', title: m.compare_group_traffic }
 ];
 
 function convert(kind: Kind, value: number, preferences: Preferences): number {
-	switch (kind) {
-		case 'temperature':
-			return convertSensorValue('temperature_c', value, preferences);
-		case 'temperatureDifference':
-			return (
-				convertSensorValue('temperature_c', value, preferences) -
-				convertSensorValue('temperature_c', 0, preferences)
-			);
-		case 'co2':
-			return convertSensorValue('co2', value, preferences);
-		case 'ec':
-			return convertSensorValue('ec', value, preferences);
-		case 'share':
-			return value * 100;
-		default:
-			return value;
-	}
+	if (kind === 'share') return value * 100;
+	const field = UNIT_FIELD[kind];
+	if (!field) return value;
+	const converted = convertSensorValue(field, value, preferences);
+	return kind === 'temperatureDifference'
+		? converted - convertSensorValue(field, 0, preferences)
+		: converted;
 }
 
 function unitOf(kind: Kind, preferences: Preferences): string | undefined {
-	switch (kind) {
-		case 'temperature':
-		case 'temperatureDifference':
-			return resolveDisplayUnit('temperature_c', preferences);
-		case 'co2':
-			return resolveDisplayUnit('co2', preferences);
-		case 'ec':
-			return resolveDisplayUnit('ec', preferences);
-		case 'share':
-		case 'percent':
-			return '%';
-		default:
-			return undefined;
-	}
+	if (kind === 'share' || kind === 'percent') return '%';
+	const field = UNIT_FIELD[kind];
+	return field ? resolveDisplayUnit(field, preferences) : undefined;
+}
+
+/** Decimals for the unit on screen: 388 mm is 0.388 m, 0.04 mS/cm is 40 µS/cm. */
+function digitsOf(
+	{ kind, digits }: Pick<Metric, 'kind' | 'digits'>,
+	preferences: Preferences
+): number {
+	if (kind === 'share' || kind === 'percent') return digits;
+	const factor = Math.abs(convertDifference(kind, 1, preferences));
+	return Math.max(0, digits - Math.round(Math.log10(factor)));
 }
 
 /** A difference in canonical units in the unit on screen. */
@@ -243,23 +484,26 @@ function toRow(metric: Metric, reports: CompareReports, preferences: Preferences
 		return value === null ? null : convert(metric.kind, value, preferences);
 	}) as Pair;
 	const unit = unitOf(metric.kind, preferences);
-	const isEc = metric.kind === 'ec';
-	// µS/cm are a thousand times smaller and need no decimals.
-	const digits = isEc && convert('ec', 1, preferences) >= 100 ? 0 : metric.digits;
+	// Too long to stand behind a big number: under the row's name instead.
+	const unitBelow = metric.kind === 'ec' || metric.kind === 'co2';
+	const digits = digitsOf(metric, preferences);
 	const scale = metric.relative
-		? Math.abs(values[0] ?? 0)
+		? Math.abs(values[0] || values[1] || 0)
 		: convertDifference(metric.kind, 1, preferences);
 
 	const difference = cwCompareDifference(values, { digits });
-	const clear = Math.max(metric.clear * scale, (metric.clearShare ?? 0) * Math.abs(values[0] ?? 0));
+	const clear = Math.max(
+		metric.clear * scale,
+		(metric.clearShare ?? 0) * Math.abs(values[0] ?? 0),
+		metric.clearMin ?? 0
+	);
 	return {
 		id: metric.key,
 		group: metric.group,
 		label: metric.label(),
 		values,
-		// EC units are too long to stand behind a big number.
-		unit: isEc ? undefined : unit,
-		note: isEc ? unit : metric.note?.(),
+		unit: unitBelow ? undefined : unit,
+		note: unitBelow ? unit : metric.note?.(),
 		digits,
 		difference: metric.relative ? 'percent' : 'absolute',
 		differenceUnit:
@@ -269,11 +513,26 @@ function toRow(metric: Metric, reports: CompareReports, preferences: Preferences
 	};
 }
 
+/** The report of a soil sensor. */
+const isSoil = ({ summary }: CompareReports[number]) =>
+	summary.soilTemperature !== null || summary.soilMoisture !== null;
+
+/** What at least one side has, in the order of the page. */
+function measuredRows(reports: CompareReports, preferences: Preferences): RatedRow[] {
+	const soil = reports.some(isSoil);
+	return METRICS.filter((metric) => !(soil && metric.notForSoil))
+		.map((metric) => ({ metric, row: toRow(metric, reports, preferences) }))
+		.filter(
+			({ metric, row }) =>
+				row.values.some((value) => value !== null) &&
+				!(metric.hideZero && row.values.every((value) => !value))
+		)
+		.map(({ row }) => row);
+}
+
 /** Every figure at least one side has, in groups. */
 export function compareGroups(reports: CompareReports, preferences: Preferences) {
-	const rows = METRICS.map((metric) => toRow(metric, reports, preferences)).filter(
-		({ values }) => values[0] !== null || values[1] !== null
-	);
+	const rows = measuredRows(reports, preferences);
 	const complete: CwCompareRow = {
 		id: 'coverage',
 		label: m.compare_data_complete(),
@@ -283,29 +542,33 @@ export function compareGroups(reports: CompareReports, preferences: Preferences)
 		digits: 0,
 		same: 1
 	};
-	return GROUPS.map(({ id, title }) => ({
+	const groups = GROUPS.map(({ id, title }) => ({
 		id,
 		title: title(),
-		rows: [
-			...rows.filter((row) => row.group === id),
-			...(id === 'root' ? [complete] : [])
-		] as CwCompareRow[]
+		rows: rows.filter((row) => row.group === id) as CwCompareRow[]
 	})).filter((group) => group.rows.length > 0);
+	// How complete the data is belongs to all of it: the last row.
+	groups.at(-1)?.rows.push(complete);
+	return groups;
 }
 
 /** The figures with a clear difference, the largest first. */
 export function compareChanges(reports: CompareReports, preferences: Preferences): CwCompareRow[] {
-	return METRICS.map((metric) => toRow(metric, reports, preferences))
-		.filter((row) => row.weight >= 1)
+	const rows = measuredRows(reports, preferences);
+	// Day and night move with the average: one row is enough where it is there.
+	const average = rows.some((row) => row.id === 'temperature');
+	const repeats = (id: string) => average && (id === 'dayTemperature' || id === 'nightTemperature');
+	return rows
+		.filter((row) => row.weight >= 1 && !repeats(row.id))
 		.sort((a, b) => b.weight - a.weight);
 }
 
 /** The target both sides share; none when they have different crops. */
 function sharedTarget(
-	key: keyof SoilAnalyticsTargetsDto,
+	key: keyof SensorAnalyticsTargetsDto,
 	[a, b]: CompareReports,
 	toUnit: (value: number) => number
-): SoilTargetBandDto | null {
+): TargetBandDto | null {
 	const first = a.targets[key];
 	const second = b.targets[key];
 	if (!first || first.min !== second?.min || first.max !== second.max) return null;
@@ -315,14 +578,15 @@ function sharedTarget(
 	};
 }
 
-type DayKey = keyof SoilAnalyticsDayDto & keyof SoilAnalyticsSummaryDto;
+type DayKey = keyof SensorAnalyticsDayDto & keyof SensorAnalyticsSummaryDto;
 
 const DAY_ROWS: {
 	key: DayKey;
-	target?: keyof SoilAnalyticsTargetsDto;
+	target?: keyof SensorAnalyticsTargetsDto;
 	scale?: CwCompareDaysRow['scale'];
 	unit?: () => string;
 	note?: () => string;
+	notForSoil?: boolean;
 }[] = [
 	{ key: 'dayTemperature', target: 'dayTemperature' },
 	{ key: 'nightTemperature', target: 'nightTemperature' },
@@ -332,14 +596,31 @@ const DAY_ROWS: {
 		unit: m.compare_hours_short,
 		note: m.compare_humid_hours_note_short
 	},
+	{ key: 'humidity', notForSoil: true },
+	{ key: 'co2', notForSoil: true },
+	{ key: 'co2Night', notForSoil: true },
 	{ key: 'light', target: 'light', scale: { min: 0 }, unit: () => 'mol/m²' },
+	{ key: 'illuminance', scale: { min: 0 }, unit: () => 'lux' },
+	{ key: 'rain', scale: { min: 0 } },
+	{ key: 'windSpeed', scale: { min: 0 } },
+	{ key: 'pressure' },
 	{ key: 'soilTemperature', target: 'soilTemperature' },
-	{ key: 'soilMoisture', target: 'soilMoisture' }
+	{ key: 'soilMoisture', target: 'soilMoisture' },
+	{ key: 'waterLevel' },
+	{ key: 'people', scale: { min: 0 } },
+	{ key: 'bicycles', scale: { min: 0 } },
+	{ key: 'motorcycles', scale: { min: 0 } },
+	{ key: 'cars', scale: { min: 0 } },
+	{ key: 'trucks', scale: { min: 0 } },
+	{ key: 'buses', scale: { min: 0 } },
+	{ key: 'trains', scale: { min: 0 } }
 ];
 
 /** The rows of the day by day table: what at least one side measured. */
 export function compareDays(reports: CompareReports, preferences: Preferences): CwCompareDaysRow[] {
-	return DAY_ROWS.flatMap(({ key, target, scale, unit, note }) => {
+	const soil = reports.some(isSoil);
+	return DAY_ROWS.flatMap(({ key, target, scale, unit, note, notForSoil }) => {
+		if (soil && notForSoil) return [];
 		const metric = METRICS.find((each) => each.key === key)!;
 		const toUnit = (value: number) => convert(metric.kind, value, preferences);
 		const optional = (value: number | null) => (value === null ? null : toUnit(value));
@@ -347,7 +628,8 @@ export function compareDays(reports: CompareReports, preferences: Preferences): 
 			(number | null)[],
 			(number | null)[]
 		];
-		if (series.every((values) => values.every((value) => value === null))) return [];
+		const seen = (value: number | null) => (metric.hideZero ? !!value : value !== null);
+		if (!series.some((values) => values.some(seen))) return [];
 		return {
 			id: key,
 			label: metric.label(),
@@ -356,37 +638,101 @@ export function compareDays(reports: CompareReports, preferences: Preferences): 
 			averages: [optional(reports[0].summary[key]), optional(reports[1].summary[key])],
 			series,
 			target: target ? sharedTarget(target, reports, toUnit) : null,
-			digits: metric.digits,
+			digits: digitsOf(metric, preferences),
 			scale
 		};
 	});
 }
 
 export interface CompareHours {
+	id: string;
 	title: string;
 	unit: string;
+	digits: number;
 	values: [(number | null)[], (number | null)[]];
+	/** Legend of the area between the lines. */
+	higher: (side: string) => string;
 }
 
-/** The average day of the air, or of the soil for sensors without an air probe. */
-export function compareHours(
-	reports: CompareReports,
-	preferences: Preferences
-): CompareHours | null {
-	const unit = unitOf('temperature', preferences)!;
-	const values = (key: 'airTemperature' | 'soilTemperature') =>
-		reports.map(({ hourly }) =>
-			hourly.map((hour) =>
-				hour[key] === null ? null : convert('temperature', hour[key], preferences)
-			)
-		) as CompareHours['values'];
-	const measured = (sides: CompareHours['values']) =>
-		sides.every((side) => side.some((value) => value !== null));
+type HourKey = Exclude<keyof SensorAnalyticsHourDto, 'hour'>;
 
-	const air = values('airTemperature');
-	if (measured(air)) return { title: m.compare_air_by_hour({ unit }), unit, values: air };
-	const soil = values('soilTemperature');
-	return measured(soil) ? { title: m.compare_soil_by_hour({ unit }), unit, values: soil } : null;
+const HOUR_CARDS: {
+	key: HourKey;
+	kind: Kind;
+	digits: number;
+	title: (inputs: { unit: string }) => string;
+	higher: (inputs: { name: string }) => string;
+}[] = [
+	{
+		key: 'airTemperature',
+		kind: 'temperature',
+		digits: 1,
+		title: m.compare_air_by_hour,
+		higher: m.compare_warmer
+	},
+	{
+		key: 'soilTemperature',
+		kind: 'temperature',
+		digits: 1,
+		title: m.compare_soil_by_hour,
+		higher: m.compare_warmer
+	},
+	{
+		key: 'co2',
+		kind: 'co2',
+		digits: 0,
+		title: m.compare_co2_by_hour,
+		higher: m.compare_higher
+	},
+	{
+		key: 'waterLevel',
+		kind: 'waterLevel',
+		digits: 0,
+		title: m.compare_water_by_hour,
+		higher: m.compare_higher
+	},
+	{
+		key: 'people',
+		kind: 'number',
+		digits: 0,
+		title: m.compare_people_by_hour,
+		higher: m.compare_more
+	},
+	{
+		key: 'cars',
+		kind: 'number',
+		digits: 0,
+		title: m.compare_cars_by_hour,
+		higher: m.compare_more
+	}
+];
+
+/**
+ * The average day, one card per measurement both sides have. Soil sensors have
+ * one: the air, or the soil without an air probe.
+ */
+export function compareHours(reports: CompareReports, preferences: Preferences): CompareHours[] {
+	const cards = HOUR_CARDS.flatMap(({ key, kind, digits, title, higher }): CompareHours[] => {
+		const values = reports.map(({ hourly }) =>
+			hourly.map((hour) => {
+				const value = hour[key];
+				return value === null ? null : convert(kind, value, preferences);
+			})
+		) as CompareHours['values'];
+		if (!values.every((side) => side.some((value) => value !== null))) return [];
+		const unit = unitOf(kind, preferences) ?? '';
+		return [
+			{
+				id: key,
+				title: title({ unit }),
+				unit,
+				digits: digitsOf({ kind, digits }, preferences),
+				values,
+				higher: (name) => higher({ name })
+			}
+		];
+	});
+	return reports.some(isSoil) ? cards.slice(0, 1) : cards;
 }
 
 /** "Nov 21 – Dec 4", with the year when it is not `today`'s. */
@@ -439,11 +785,10 @@ export function cropNames(reports: CompareReports): string {
 	return [...new Set(names)].join(' / ');
 }
 
-/** Neither sensor measures the air or the light. */
+/** Soil sensors of which neither measures the air or the light. */
 export function soilOnly(reports: CompareReports): boolean {
-	const hasData = reports.some(({ coverage }) => coverage > 0);
 	return (
-		hasData &&
+		reports.some(isSoil) &&
 		reports.every(({ summary }) =>
 			[summary.dayTemperature, summary.nightTemperature, summary.humidity, summary.light].every(
 				(value) => value === null
