@@ -200,6 +200,14 @@ function createMockServer() {
 					primary_data_v2: 'temperature_c',
 					secondary_data_v2: 'humidity'
 				},
+				{
+					id: 8,
+					name: 'Weather',
+					model: 'S2120',
+					data_table_v2: 'cw_air_data',
+					primary_data_v2: 'temperature_c',
+					secondary_data_v2: 'humidity'
+				},
 				{ id: 13, name: 'Camera', data_table_v2: 'cw_traffic2' },
 				{ id: 4, name: 'Soil', data_table_v2: 'cw_soil_data' }
 			]);
@@ -246,7 +254,8 @@ const SENSORS = [
 	['Freezer 1', 2],
 	['Freezer 2', 2],
 	['Camera 1', 13],
-	['Camera 2', 13]
+	['Camera 2', 13],
+	['Weather 1', 8]
 ].map(([name, type], index) => ({
 	dev_eui: `A84041000000010${index}`,
 	name,
@@ -273,6 +282,18 @@ const OTHER_KINDS = {
 		humidity: [64, 4],
 		humidHours: [0, 0]
 	},
+	8: {
+		temperature: [12, 2],
+		dayTemperature: [15, 2],
+		nightTemperature: [9, 2],
+		humidity: [70, 8],
+		humidHours: [6, 5],
+		illuminance: [9000, 3000],
+		uvMax: [3, 1],
+		rainHours: [3, 4],
+		windSpeed: [1.6, 0.6],
+		pressure: [1014, 4]
+	},
 	13: {
 		people: [820, 160],
 		bicycles: [190, 60],
@@ -287,10 +308,10 @@ const OTHER_KINDS = {
 /** Like the API: what a sensor does not measure is null, never missing. */
 const nulls = (keys) => Object.fromEntries(keys.split(' ').map((key) => [key, null]));
 const NO_SUMMARY = nulls(
-	'temperature temperatureMax temperatureMin dayTemperature nightTemperature dayNightDifference humidity humidHours co2 co2Night co2Max light illuminance uvMax rain windSpeed windMax pressure dayTemperatureInTarget soilTemperature soilTemperatureInTarget soilMoisture soilMoistureInTarget moistureSwing soilEc soilPh waterLevel waterLevelMax waterLevelMin people bicycles motorcycles cars trucks buses trains'
+	'temperature temperatureMax temperatureMin dayTemperature nightTemperature dayNightDifference humidity humidHours co2 co2Night co2Max light illuminance uvMax rainHours windSpeed windMax pressure dayTemperatureInTarget soilTemperature soilTemperatureInTarget soilMoisture soilMoistureInTarget moistureSwing soilEc soilPh waterLevel waterLevelMax waterLevelMin people bicycles motorcycles cars trucks buses trains'
 );
 const NO_DAY = nulls(
-	'temperature dayTemperature nightTemperature humidity humidHours co2 co2Night light illuminance uvMax rain windSpeed pressure soilTemperature soilMoisture soilEc soilPh waterLevel people bicycles motorcycles cars trucks buses trains'
+	'temperature dayTemperature nightTemperature humidity humidHours co2 co2Night light illuminance uvMax rainHours windSpeed pressure soilTemperature soilMoisture soilEc soilPh waterLevel people bicycles motorcycles cars trucks buses trains'
 );
 const NO_HOUR = nulls('airTemperature soilTemperature co2 waterLevel people cars');
 
@@ -302,6 +323,9 @@ function complete(report) {
 		hourly: report.hourly.map((hour) => ({ ...NO_HOUR, ...hour }))
 	};
 }
+
+/** Hours are whole and never below 0. */
+const figure = (key, value) => (key.endsWith('Hours') ? Math.max(0, Math.round(value)) : value);
 
 function otherAnalytics(sensor, query) {
 	const base = sensorAnalytics({ ...sensor, type: 4 }, query);
@@ -315,7 +339,7 @@ function otherAnalytics(sensor, query) {
 		...Object.fromEntries(
 			Object.entries(kind).map(([key, [value, size]]) => [
 				key,
-				complete ? value * shift + Math.sin((start + day) * 1.7 + probe) * size : null
+				complete ? figure(key, value * shift + Math.sin((start + day) * 1.7 + probe) * size) : null
 			])
 		),
 		date,
