@@ -216,7 +216,7 @@ describe('other kinds of sensors', () => {
 		expect(ids(compareChanges([cold, warm], null))).toEqual(['temperature']);
 	});
 
-	it('writes water levels, wind and rain in the chosen unit', () => {
+	it('writes water levels and wind in the chosen unit', () => {
 		const water = reportOf({ waterLevel: 388, waterLevelMax: 400, waterLevelMin: 378 });
 		const metres = { water_level_unit: 'meter' } as PreferencesDto;
 		expect(rowsOf([water, water], null)[0]).toMatchObject({ values: [388, 388], digits: 0 });
@@ -225,13 +225,21 @@ describe('other kinds of sensors', () => {
 			digits: 3,
 			unit: 'm'
 		});
-		const weather = reportOf({ rain: 2.4, windSpeed: 1.8, pressure: 1013.4 });
+		const weather = reportOf({ rainHours: 2.4, windSpeed: 1.8, pressure: 1013.4 });
 		expect(compareGroups([weather, weather], null)[0].rows).toMatchObject([
-			{ id: 'rain', unit: 'mm', digits: 1 },
+			{ id: 'rainHours', values: [2.4, 2.4], digits: 1 },
 			{ id: 'windSpeed', unit: 'm/s', digits: 1 },
 			{ id: 'pressure', unit: 'hPa', digits: 0 },
 			{ id: 'coverage' }
 		]);
+	});
+
+	it('leaves out a figure the API does not have yet', () => {
+		const older = reportOf({ windSpeed: 1.8 });
+		delete (older.summary as Partial<typeof older.summary>).rainHours;
+		for (const day of older.daily) delete (day as Partial<typeof day>).rainHours;
+		expect(ids(rowsOf([older, older], null))).toEqual(['windSpeed', 'coverage']);
+		expect(ids(compareDays([older, older], null))).toEqual(['windSpeed']);
 	});
 
 	it('compares counts as percentages and leaves out what never passed', () => {

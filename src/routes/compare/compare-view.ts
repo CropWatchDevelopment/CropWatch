@@ -28,7 +28,6 @@ type Kind =
 	| 'co2'
 	| 'ec'
 	| 'pressure'
-	| 'rain'
 	| 'wind'
 	| 'waterLevel'
 	| 'share'
@@ -42,7 +41,6 @@ const UNIT_FIELD: Partial<Record<Kind, string>> = {
 	co2: 'co2',
 	ec: 'ec',
 	pressure: 'pressure',
-	rain: 'rainfall',
 	wind: 'wind_speed',
 	waterLevel: 'deapth_cm'
 };
@@ -221,14 +219,14 @@ const METRICS: Metric[] = [
 		clear: 10
 	},
 	{
-		key: 'rain',
+		key: 'rainHours',
 		group: 'weather',
-		label: m.compare_rain,
-		kind: 'rain',
+		label: m.compare_rain_hours,
+		note: m.compare_rain_hours_note,
+		kind: 'number',
 		digits: 1,
-		same: 0.3,
-		clear: 1,
-		clearShare: 0.2
+		same: 0.5,
+		clear: 1
 	},
 	{
 		key: 'windSpeed',
@@ -481,7 +479,8 @@ interface RatedRow extends CwCompareRow {
 function toRow(metric: Metric, reports: CompareReports, preferences: Preferences): RatedRow {
 	const values = reports.map(({ summary }) => {
 		const value = summary[metric.key];
-		return value === null ? null : convert(metric.kind, value, preferences);
+		// An API of another version may not have the figure yet.
+		return value == null ? null : convert(metric.kind, value, preferences);
 	}) as Pair;
 	const unit = unitOf(metric.kind, preferences);
 	// Too long to stand behind a big number: under the row's name instead.
@@ -601,7 +600,11 @@ const DAY_ROWS: {
 	{ key: 'co2Night', notForSoil: true },
 	{ key: 'light', target: 'light', scale: { min: 0 }, unit: () => 'mol/m²' },
 	{ key: 'illuminance', scale: { min: 0 }, unit: () => 'lux' },
-	{ key: 'rain', scale: { min: 0 } },
+	{
+		key: 'rainHours',
+		scale: { min: 0, max: 24, ticks: [0, 12, 24] },
+		unit: m.compare_hours_short
+	},
 	{ key: 'windSpeed', scale: { min: 0 } },
 	{ key: 'pressure' },
 	{ key: 'soilTemperature', target: 'soilTemperature' },
@@ -623,7 +626,7 @@ export function compareDays(reports: CompareReports, preferences: Preferences): 
 		if (soil && notForSoil) return [];
 		const metric = METRICS.find((each) => each.key === key)!;
 		const toUnit = (value: number) => convert(metric.kind, value, preferences);
-		const optional = (value: number | null) => (value === null ? null : toUnit(value));
+		const optional = (value: number | null) => (value == null ? null : toUnit(value));
 		const series = reports.map(({ daily }) => daily.map((day) => optional(day[key]))) as [
 			(number | null)[],
 			(number | null)[]
