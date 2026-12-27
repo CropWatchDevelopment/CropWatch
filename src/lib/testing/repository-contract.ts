@@ -179,6 +179,9 @@ export const REPOSITORY_CONTRACT: RepositoryContractCase[] = [
 	// AI recommendations
 	{ repository: 'aiRecommendations', method: 'getAiRecommendations', args: [DEVICE], response: [], expected: { method: 'GET', path: `/devices/${DEVICE}/ai-recommendations` } },
 	{ repository: 'aiRecommendations', method: 'getAiRecommendations', args: [DEVICE, { type: 'weekly', limit: 4 }], response: [], expected: { method: 'GET', path: `/devices/${DEVICE}/ai-recommendations?type=weekly&limit=4` } },
+	// soil analytics (v2)
+	{ repository: 'soilAnalytics', method: 'getAnalytics', args: [{ devEui: DEVICE, from: '2026-11-21', to: '2026-12-04', timezone: 'Asia/Tokyo' }], expected: { method: 'GET', path: `/v2/soil/${DEVICE}/analytics?from=2026-11-21&to=2026-12-04&timezone=Asia%2FTokyo` } },
+
 	// overview
 	{ repository: 'overview', method: 'getOverview', args: [], expected: { method: 'GET', path: '/overview?range=24h' } },
 	{ repository: 'overview', method: 'getOverview', args: ['7d'], expected: { method: 'GET', path: '/overview?range=7d' } },

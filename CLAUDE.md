@@ -316,6 +316,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 `locals.services` is already bound to this request's `event.fetch` and session
 token — never construct a client or pass a token yourself.
 
+### API v2
+
+New endpoints live under `/v2`; their DTOs and repositories are in `#lib/api/v2/`.
+`createAppServices({ v1, v2 }, …)` gets one client per version, with the same session. The v2
+address follows from `PUBLIC_API_BASE_URL` (`apiV2BaseUrl` in `#lib/config/public.ts`).
+
 ### Client-side (in `.svelte` components)
 
 ```ts

@@ -17,14 +17,18 @@ export interface ClientServicesOptions {
  * browser 401 is retried once (see `FetchHttpClient`).
  */
 export function createClientServices({ config, authToken }: ClientServicesOptions): AppServices {
-	const http = new FetchHttpClient({
-		baseUrl: config.apiBaseUrl,
-		fetch: (input, init) => globalThis.fetch(input, init),
-		authToken,
-		locale: getLocale,
-		// The browser calls the API directly, so the API sees the real address.
-		clientHeaders: () => ({ 'x-cw-client': 'web' }),
-		retryUnauthorizedOnce: browser
-	});
-	return createAppServices(http, config.endpoints);
+	const client = (baseUrl: string) =>
+		new FetchHttpClient({
+			baseUrl,
+			fetch: (input, init) => globalThis.fetch(input, init),
+			authToken,
+			locale: getLocale,
+			// The browser calls the API directly, so the API sees the real address.
+			clientHeaders: () => ({ 'x-cw-client': 'web' }),
+			retryUnauthorizedOnce: browser
+		});
+	return createAppServices(
+		{ v1: client(config.apiBaseUrl), v2: client(config.apiV2BaseUrl) },
+		config.endpoints
+	);
 }

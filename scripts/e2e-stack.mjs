@@ -68,7 +68,10 @@ function createMockServer() {
 		// The app's pages call the API from the browser too (another origin).
 		response.setHeader('access-control-allow-origin', `http://127.0.0.1:${APP_PORT}`);
 		response.setHeader('access-control-allow-credentials', 'true');
-		response.setHeader('access-control-allow-headers', 'authorization, content-type, accept');
+		response.setHeader(
+			'access-control-allow-headers',
+			'authorization, content-type, x-cw-client, accept'
+		);
 		response.setHeader('access-control-allow-methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 		if (request.method === 'OPTIONS') {
 			response.writeHead(204);
@@ -182,6 +185,22 @@ function createMockServer() {
 			return;
 		}
 
+		// Soil sensors and their analytics (API v2), for the compare page.
+		if (request.method === 'GET' && url.pathname === '/devices') {
+			writeJson(response, 200, { data: SOIL_SENSORS, total: SOIL_SENSORS.length });
+			return;
+		}
+		const soilRoute = /^\/v2\/soil\/([^/]+)\/analytics$/.exec(url.pathname);
+		if (request.method === 'GET' && soilRoute) {
+			const sensor = SOIL_SENSORS.find((each) => each.dev_eui === soilRoute[1]);
+			writeJson(
+				response,
+				sensor ? 200 : 404,
+				sensor ? soilAnalytics(sensor, url.searchParams) : { message: 'Device not found' }
+			);
+			return;
+		}
+
 		// Location and device groups (one in-memory list per pool, per run).
 		const groupRoute = /^\/(location|device)-groups(?:\/(\d+))?$/.exec(url.pathname);
 		if (groupRoute) {
@@ -198,6 +217,91 @@ function createMockServer() {
 			path: url.pathname
 		});
 	});
+}
+
+// Made-up numbers: warmer by day than by night, a little different every day.
+const SOIL_SENSORS = ['Soil 1', 'Soil 2', 'Soil 3'].map((name, index) => ({
+	dev_eui: `A84041000000010${index}`,
+	name,
+	location_id: 1,
+	cw_locations: { name: 'Demo farm' },
+	cw_device_type: { data_table_v2: 'cw_soil_data' }
+}));
+
+function soilAnalytics(sensor, query) {
+	const [from, to] = [query.get('from'), query.get('to')];
+	const probe = SOIL_SENSORS.indexOf(sensor);
+	const start = Date.parse(from) / 86_400_000;
+	const count = Date.parse(to) / 86_400_000 - start + 1;
+	const wave = (seed, size) => Math.sin(seed * 1.7 + probe) * size;
+	const daily = Array.from({ length: count }, (_, day) => {
+		const at = start + day;
+		const complete = at % 11 !== 3 && at % 11 !== 4;
+		const value = (base, size, seed) => (complete ? base + wave(at + seed, size) : null);
+		return {
+			date: new Date(at * 86_400_000).toISOString().slice(0, 10),
+			complete,
+			dayTemperature: probe === 2 ? null : value(23 + (start % 5) / 2, 2.4, 0),
+			nightTemperature: probe === 2 ? null : value(12 + (start % 5) / 2, 1.8, 1),
+			humidHours: probe === 2 ? null : value(10, 5, 2) && Math.round(value(10, 5, 2)),
+			light: probe === 2 ? null : value(13, 5, 3),
+			soilTemperature: value(18 + (start % 3) / 2, 0.9, 4),
+			soilMoisture: value(24 - (start % 7), 1.5, 5),
+			soilEc: value(0.3, 0.05, 6),
+			soilPh: null
+		};
+	});
+	const average = (key) => {
+		const values = daily.map((day) => day[key]).filter((value) => value !== null);
+		return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+	};
+	const [day, night] = [average('dayTemperature'), average('nightTemperature')];
+	const gapDays = daily.filter((each) => !each.complete).length;
+	return {
+		devEui: sensor.dev_eui,
+		name: sensor.name,
+		locationName: 'Demo farm',
+		from,
+		to,
+		timezone: query.get('timezone'),
+		crop: { id: 2, nameEn: 'Cherry tomato', nameJa: 'ミニトマト' },
+		coverage: 1 - (gapDays / count) * 0.8,
+		gapDays,
+		targets: {
+			dayTemperature: { min: 25, max: 30 },
+			nightTemperature: { min: 12, max: 16 },
+			light: { min: 20, max: 30 },
+			soilTemperature: { min: 15, max: 20 },
+			soilMoisture: { min: 19.3, max: 24.2 },
+			soilPh: null
+		},
+		summary: {
+			dayTemperature: day,
+			nightTemperature: night,
+			dayNightDifference: day === null ? null : day - night,
+			humidity: day === null ? null : 84 + wave(start, 6),
+			humidHours: average('humidHours'),
+			co2: probe === 0 ? 640 : null,
+			light: average('light'),
+			dayTemperatureInTarget: day === null ? null : 0.3 + wave(start, 0.2),
+			soilTemperature: average('soilTemperature'),
+			soilTemperatureInTarget: 0.8 + wave(start, 0.15),
+			soilMoisture: average('soilMoisture'),
+			soilMoistureInTarget: 0.6,
+			moistureSwing: 2 + wave(start, 1.5),
+			soilEc: average('soilEc'),
+			soilPh: null
+		},
+		daily,
+		hourly: Array.from({ length: 24 }, (_, hour) => {
+			const sun = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI));
+			return {
+				hour,
+				airTemperature: day === null ? null : night + sun * (day - night) * 1.4,
+				soilTemperature: average('soilTemperature') + Math.sin(((hour - 10) / 12) * Math.PI)
+			};
+		})
+	};
 }
 
 const groupPools = { location: [], device: [] };

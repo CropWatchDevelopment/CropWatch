@@ -13,6 +13,7 @@ export function testPublicConfig(overrides: Partial<PublicConfig> = {}): PublicC
 	return {
 		environment: 'development',
 		apiBaseUrl: TEST_API_BASE_URL,
+		apiV2BaseUrl: `${TEST_API_BASE_URL}/v2`,
 		endpoints: {
 			login: '/auth/login',
 			deviceStatus: '/devices/status',

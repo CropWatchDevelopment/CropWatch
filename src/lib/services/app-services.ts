@@ -70,6 +70,10 @@ import {
 	HttpTelemetryRepository,
 	type TelemetryRepository
 } from '#lib/api/repositories/telemetry.repository.ts';
+import {
+	HttpSoilAnalyticsRepository,
+	type SoilAnalyticsRepository
+} from '#lib/api/v2/repositories/soil-analytics.repository.ts';
 import type { ApiEndpointConfig } from '#lib/config/public.ts';
 
 /**
@@ -103,11 +107,22 @@ export interface AppServices {
 	relays: RelayRepository;
 	reports: ReportRepository;
 	rules: RuleRepository;
+	/** A soil sensor over a period, for the compare page (API v2). */
+	soilAnalytics: SoilAnalyticsRepository;
 	telemetry: TelemetryRepository;
 }
 
-/** Wires every repository to one HTTP client (and the env-configurable API paths). */
-export function createAppServices(http: HttpClient, endpoints: ApiEndpointConfig): AppServices {
+/** One HTTP client per version of the API. */
+export interface ApiClients {
+	v1: HttpClient;
+	v2: HttpClient;
+}
+
+/** Wires every repository to its API version's client (and the env-configurable API paths). */
+export function createAppServices(
+	{ v1: http, v2: httpV2 }: ApiClients,
+	endpoints: ApiEndpointConfig
+): AppServices {
 	return {
 		account: new HttpAccountRepository(http),
 		adminUsers: new HttpAdminUsersRepository(http),
@@ -129,6 +144,7 @@ export function createAppServices(http: HttpClient, endpoints: ApiEndpointConfig
 		relays: new HttpRelayRepository(http),
 		reports: new HttpReportRepository(http, endpoints),
 		rules: new HttpRuleRepository(http, endpoints),
+		soilAnalytics: new HttpSoilAnalyticsRepository(httpV2),
 		telemetry: new HttpTelemetryRepository(http)
 	};
 }
