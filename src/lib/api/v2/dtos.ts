@@ -31,8 +31,8 @@ export interface SensorAnalyticsSummaryDto {
 	light: number | null;
 	illuminance: number | null;
 	uvMax: number | null;
-	/** Per day (mm). */
-	rain: number | null;
+	/** Hours with rain per day. */
+	rainHours: number | null;
 	windSpeed: number | null;
 	windMax: number | null;
 	pressure: number | null;
@@ -73,7 +73,7 @@ export interface SensorAnalyticsDayDto {
 	light: number | null;
 	illuminance: number | null;
 	uvMax: number | null;
-	rain: number | null;
+	rainHours: number | null;
 	windSpeed: number | null;
 	pressure: number | null;
 	soilTemperature: number | null;
