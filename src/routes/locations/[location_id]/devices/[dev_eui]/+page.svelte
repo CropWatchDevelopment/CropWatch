@@ -23,6 +23,7 @@
 	import type { PageProps } from './$types';
 	import { onDestroy } from 'svelte';
 	import { onAppForeground } from '#lib/utils/onAppForeground.ts';
+	import { classifyHealth } from '../../location-overview';
 	import DeviceDashboardHeader from './DeviceDashboardHeader.svelte';
 	import { DeviceDashboard } from './device-dashboard.svelte';
 	import {
@@ -70,6 +71,18 @@
 	let chartInitialHidden = $derived(isAirDevice ? [DEW_POINT_SERIES_ID] : []);
 	let isTrafficDevice = $derived(isTrafficTable(data.dataTable));
 	let weatherStation = $derived(isWeatherStation(data.dataTable, data.device));
+	// A weather station says whether it still reports, by its own upload interval.
+	let now = $state(Date.now());
+	$effect(() => {
+		if (!weatherStation) return;
+		const timer = setInterval(() => (now = Date.now()), 30_000);
+		return () => clearInterval(timer);
+	});
+	let offline = $derived(
+		weatherStation &&
+			classifyHealth(dashboard.lastUpdatedAt, undefined, dashboard.uploadIntervalMinutes, now) ===
+				'offline'
+	);
 	let rangeOptions = $derived(getRangeOptions());
 	let compareHref = $derived(
 		data.canCompare
@@ -157,6 +170,8 @@
 			lastUpdatedAt={dashboard.lastUpdatedAt}
 			locationId={dashboard.locationId}
 			{locationName}
+			model={data.device?.cw_device_type?.model}
+			{offline}
 			onNoteDeleted={dashboard.reloadRange}
 			onSelectRange={dashboard.selectRange}
 			permissionLevel={dashboard.permissionLevel}
@@ -196,6 +211,7 @@
 					devEui={dashboard.devEui}
 					locationId={dashboard.locationId}
 					{locationName}
+					{offline}
 					latestData={dashboard.displayLatestData}
 					historicalData={dashboard.displayHistoricalData}
 					rangeLabel={rangeOptions.find((range) => range.value === dashboard.activeRange)?.label}

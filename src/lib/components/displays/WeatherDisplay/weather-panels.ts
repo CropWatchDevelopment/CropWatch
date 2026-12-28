@@ -1,237 +1,153 @@
+import { metricColor, type CwResponsiveLineSeries } from '@cropwatchdevelopment/cwui';
 import type { PreferencesDto } from '#lib/api/api.dtos.ts';
-import { formatDateTime, formatNumber } from '#lib/i18n/format.ts';
+import { formatDateTime } from '#lib/i18n/format.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
 	compassPoint,
 	formatWeatherValue,
-	linePaths,
-	niceScale,
-	timeTicks,
-	toX,
-	toY,
+	outageGap,
+	peak,
+	pressureChange,
+	weatherUnit,
 	type WeatherField,
 	type WeatherReading
 } from './weather-readings';
 
-/** One colour per measure, the same on its card and its chart. */
-export const WEATHER_COLORS = {
-	temperature: 'var(--cw-chart-cat-2)',
-	dewPoint: 'var(--cw-chart-cat-7)',
-	humidity: 'var(--cw-chart-cat-1)',
-	rain: 'var(--cw-chart-cat-3)',
-	wind: 'var(--cw-chart-cat-5)',
-	pressure: 'var(--cw-chart-card-muted)',
-	light: 'var(--cw-chart-cat-4)'
-} as const;
+/** What the trends card can chart: measures that are read together. */
+export type TrendGroup = 'air' | 'wind' | 'rain' | 'pressure' | 'light';
+export const TREND_FIELDS: Record<TrendGroup, WeatherField[]> = {
+	air: ['temperature_c', 'humidity', 'dew_point'],
+	wind: ['wind_speed'],
+	rain: ['rainfall'],
+	pressure: ['pressure'],
+	light: ['lux', 'uv_index']
+};
 
-export interface PanelSeries {
-	field: WeatherField;
-	color: string;
-	line: string;
-	area: string;
-	/** Beside the value read at a time: the series' name, or what goes with it. */
-	note: (reading: WeatherReading) => string;
-	/** Height of the value on the chart in %, null without one. */
-	y: (reading: WeatherReading) => number | null;
-}
+/** Line colours that read on the panel of each theme; the canvas needs plain colours. */
+const LINE_COLORS: Record<'dark' | 'light', Partial<Record<WeatherField, string>>> = {
+	dark: {
+		humidity: '#65afff',
+		wind_speed: '#26dab6',
+		rainfall: '#9898ff',
+		pressure: '#c199fd',
+		lux: '#fbbf24',
+		uv_index: '#ff8c76'
+	},
+	light: {
+		humidity: '#1765bc',
+		wind_speed: '#007a62',
+		rainfall: '#5455bf',
+		pressure: '#7748b5',
+		lux: '#b45309',
+		uv_index: '#be4926'
+	}
+};
 
-export interface WeatherPanel {
-	id: string;
-	name: string;
-	/** Plot height in pixels. */
-	height: number;
-	series: PanelSeries[];
-	/** Rain is drawn as bars; positions and heights in %. */
-	bars: { x: number; height: number }[];
-	/** Top, middle and bottom of the scale. */
-	labels: [string, string, string];
-}
-
-interface PanelSpec {
-	id: string;
-	name: string;
-	height: number;
-	kind?: 'bars' | 'area';
-	/** Smallest step of the scale, in the units the station reports. */
-	minStep: number;
-	/** The scale starts at 0, so equal values always look equal. */
-	fromZero?: boolean;
-	ceiling?: number;
-	series: { field: WeatherField; color: string; note: (reading: WeatherReading) => string }[];
+export function fieldName(field: WeatherField): string {
+	switch (field) {
+		case 'temperature_c':
+			return m.weather_station_air_temperature();
+		case 'dew_point':
+			return m.sensor_dew_point();
+		case 'humidity':
+			return m.sensor_humidity();
+		case 'rainfall':
+			return m.weather_station_rain_rate();
+		case 'wind_speed':
+			return m.weather_station_wind_speed();
+		case 'wind_direction':
+			return m.weather_station_wind_direction();
+		case 'pressure':
+			return m.weather_station_air_pressure();
+		case 'lux':
+			return m.weather_station_light();
+		case 'uv_index':
+			return m.sensor_uv_index();
+	}
 }
 
 /** The compass point's name in the reader's language. */
 export function directionName(degrees: number | null): string {
-	return degrees === null ? '—' : m.cwui_wind_cardinals().split(',')[compassPoint(degrees)];
+	return degrees === null ? '—' : m.weather_station_cardinals().split(',')[compassPoint(degrees)];
 }
 
-function panelSpecs(preferences?: PreferencesDto | null): PanelSpec[] {
-	const none = () => '';
-	return [
-		{
-			id: 'temperature',
-			name: m.sensor_temperature(),
-			height: 120,
-			minStep: 1,
-			series: [
-				{
-					field: 'temperature_c',
-					color: WEATHER_COLORS.temperature,
-					note: () => m.weather_station_air()
-				},
-				{
-					field: 'dew_point',
-					color: WEATHER_COLORS.dewPoint,
-					note: () => m.sensor_dew_point()
-				}
-			]
-		},
-		{
-			id: 'humidity',
-			name: m.sensor_humidity(),
-			height: 80,
-			minStep: 5,
-			ceiling: 100,
-			series: [{ field: 'humidity', color: WEATHER_COLORS.humidity, note: none }]
-		},
-		{
-			id: 'rain',
-			name: m.weather_station_rain(),
-			height: 64,
-			kind: 'bars',
-			minStep: 2,
-			fromZero: true,
-			series: [{ field: 'rainfall', color: WEATHER_COLORS.rain, note: none }]
-		},
-		{
-			id: 'wind',
-			name: m.weather_station_wind(),
-			height: 64,
-			minStep: 2,
-			fromZero: true,
-			series: [
-				{
-					field: 'wind_speed',
-					color: WEATHER_COLORS.wind,
-					note: (reading) =>
-						reading.wind_speed === null
-							? ''
-							: reading.wind_speed > 0
-								? directionName(reading.wind_direction)
-								: m.weather_station_calm()
-				}
-			]
-		},
-		{
-			id: 'pressure',
-			name: m.sensor_pressure(),
-			height: 80,
-			minStep: 1,
-			series: [{ field: 'pressure', color: WEATHER_COLORS.pressure, note: none }]
-		},
-		{
-			id: 'light',
-			name: m.sensor_lux(),
-			height: 80,
-			kind: 'area',
-			minStep: 50,
-			fromZero: true,
-			series: [
-				{
-					field: 'lux',
-					color: WEATHER_COLORS.light,
-					note: (reading) =>
-						reading.uv_index === null
-							? ''
-							: m.weather_station_uv({
-									value: formatWeatherValue('uv_index', reading.uv_index, preferences).display
-								})
-				}
-			]
-		}
-	];
+/** The lines of `fields`, in the user's units; light in thousands of lux. */
+export function buildWeatherSeries(
+	readings: WeatherReading[],
+	fields: WeatherField[],
+	theme: 'dark' | 'light',
+	preferences?: PreferencesDto | null
+): CwResponsiveLineSeries[] {
+	const gapMs = outageGap(readings);
+	return fields.map((field) => {
+		const { unit, decimals } = weatherUnit(field, preferences);
+		const { color, gradient } = metricColor(field);
+		const shownUnit = field === 'lux' ? 'klx' : unit;
+		return {
+			id: field,
+			label: shownUnit ? `${fieldName(field)} (${shownUnit})` : fieldName(field),
+			percentage: field === 'humidity',
+			nonNegative: field !== 'temperature_c' && field !== 'dew_point',
+			color: LINE_COLORS[theme][field] ?? color,
+			// The cold-to-hot colours belong to degrees Celsius.
+			gradient: field === 'temperature_c' && unit === '°C' && (gradient ?? false),
+			decimals: field === 'lux' ? 2 : decimals,
+			gapMs,
+			axisSide: field === 'humidity' || field === 'uv_index' ? 'right' : 'left',
+			data: readings.map((reading) => {
+				const value = reading[field];
+				return { t: reading.time, v: value === null || field !== 'lux' ? value : value / 1000 };
+			})
+		};
+	});
 }
 
-/** A step of `minStep` reported units, as a step in the user's unit. */
-const UNIT_FACTOR: Partial<Record<string, number>> = {
-	kpa: 0.1,
-	bar: 0.001,
-	psi: 0.0145,
-	cm: 0.1,
-	in: 0.04,
-	km_h: 3.6,
-	mph: 2.2,
-	kt: 1.9
-};
-
-function unitFactor(field: WeatherField, preferences?: PreferencesDto | null): number {
-	const unit = {
-		pressure: preferences?.pressure_unit,
-		rainfall: preferences?.rainfall_unit,
-		wind_speed: preferences?.wind_speed_unit
-	}[field as string];
-	return UNIT_FACTOR[unit ?? ''] ?? 1;
-}
-
-/** One panel per measure the station reported; needs two readings to draw. */
-export function buildWeatherPanels(
+/** One more fact about a measure, shown with its details; empty without one. */
+export function weatherNote(
+	field: WeatherField,
+	latest: WeatherReading,
 	readings: WeatherReading[],
 	preferences?: PreferencesDto | null
-): WeatherPanel[] {
-	if (readings.length < 2) return [];
-
-	return panelSpecs(preferences).flatMap((spec) => {
-		const values = spec.series.flatMap(({ field }) =>
-			readings.map((reading) => reading[field]).filter((value) => value !== null)
-		);
-		if (values.length === 0) return [];
-
-		const scale = niceScale(spec.fromZero ? 0 : Math.min(...values), Math.max(...values), {
-			minStep: spec.minStep * unitFactor(spec.series[0].field, preferences),
-			ceiling: spec.ceiling
-		});
-		const digits = Math.max(0, -Math.floor(Math.log10(scale.step)));
-		const label = (value: number) =>
-			spec.id === 'light'
-				? formatNumber(value, { notation: 'compact', maximumFractionDigits: 1 })
-				: formatNumber(value, { maximumFractionDigits: digits });
-
-		return [
-			{
-				id: spec.id,
-				name: spec.name,
-				height: spec.height,
-				series: spec.series.map(({ field, color, note }) => {
-					const { line, area } = linePaths(readings, field, scale);
-					return {
-						field,
-						color,
-						note,
-						line: spec.kind === 'bars' ? '' : line,
-						area: spec.kind === 'area' ? area : '',
-						y: (reading: WeatherReading) => {
-							const value = reading[field];
-							return value === null || spec.kind === 'bars' ? null : toY(value, scale);
-						}
-					};
-				}),
-				bars:
-					spec.kind === 'bars'
-						? readings.flatMap((reading) => {
-								const value = reading[spec.series[0].field];
-								return value !== null && value > 0
-									? [{ x: toX(reading.time, readings) / 10, height: 100 - toY(value, scale) }]
-									: [];
-							})
-						: [],
-				labels: [scale.high, scale.low + scale.step, scale.low].map(label) as [
-					string,
-					string,
-					string
-				]
+): string {
+	const format = (value: number | null) => formatWeatherValue(field, value, preferences);
+	switch (field) {
+		case 'rainfall':
+		case 'lux':
+		case 'uv_index': {
+			const highest = peak(readings, field);
+			if (!highest) return '';
+			if (highest.value > 0) {
+				return m.weather_station_peak_at({
+					value: format(highest.value).display,
+					time: formatPeakTime(highest.time, latest.time, preferences)
+				});
 			}
-		];
-	});
+			return field === 'rainfall' ? m.weather_station_no_rain() : '';
+		}
+		case 'wind_speed': {
+			if (latest.wind_speed === null || latest.wind_direction === null) return '';
+			const direction = directionName(latest.wind_direction);
+			return latest.wind_speed === 0
+				? m.weather_station_vane({ speed: format(0).display, direction })
+				: m.weather_station_wind_from({
+						direction,
+						degrees: formatWeatherValue('wind_direction', latest.wind_direction).display
+					});
+		}
+		case 'pressure': {
+			if (latest.pressure === null) return '';
+			const change = pressureChange(readings, latest);
+			if (change === null) return m.weather_station_pressure_wait();
+			const { value } = format(Math.abs(change));
+			// Too small to show in this unit: "Up 0.0" would say nothing.
+			if (!/[1-9]/.test(value)) return m.weather_station_pressure_steady();
+			return change > 0
+				? m.weather_station_pressure_up({ value })
+				: m.weather_station_pressure_down({ value });
+		}
+		default:
+			return '';
+	}
 }
 
 const hourCycle = (preferences?: PreferencesDto | null) =>
@@ -261,26 +177,4 @@ export function formatReadingTime(time: number, preferences?: PreferencesDto | n
 		minute: '2-digit',
 		hourCycle: hourCycle(preferences)
 	});
-}
-
-/** The axis: positions in %, times, and the date at midnight when it spans days. */
-export function buildTimeAxis(
-	readings: WeatherReading[],
-	preferences?: PreferencesDto | null
-): { x: number; label: string }[] {
-	if (readings.length < 2) return [];
-	const start = readings[0].time;
-	const end = readings[readings.length - 1].time;
-	const spansDays = end - start > 30 * 60 * 60 * 1000;
-	return timeTicks(start, end).map((time) => ({
-		x: toX(time, readings) / 10,
-		label:
-			spansDays && new Date(time).getHours() === 0
-				? formatDateTime(time, { month: 'numeric', day: 'numeric' })
-				: formatDateTime(time, {
-						hour: '2-digit',
-						minute: '2-digit',
-						hourCycle: hourCycle(preferences)
-					})
-	}));
 }

@@ -92,29 +92,34 @@ export function toWeatherReadings(
 /** Decimals that suit the unit: 1022.7 hPa, 102.27 kPa, 1.0227 bar. */
 const UNIT_DECIMALS: Record<string, number> = { kPa: 2, bar: 4, psi: 2, cm: 2, in: 2 };
 
+/** The unit a value is shown in, and its decimals: humidity and UV drop a trailing 0. */
+export function weatherUnit(
+	field: WeatherField,
+	preferences?: PreferencesDto | null
+): { unit: string; decimals: number } {
+	if (field === 'uv_index') return { unit: '', decimals: 1 };
+	const unit = resolveDisplayUnit(field, preferences);
+	return {
+		// The S2120 reports how hard it rains (mm/h), not how much has fallen, so
+		// its values must never be added up to a total.
+		unit: field === 'rainfall' ? `${unit}/h` : unit,
+		decimals: field === 'lux' || field === 'wind_direction' ? 0 : (UNIT_DECIMALS[unit] ?? 1)
+	};
+}
+
 export function formatWeatherValue(
 	field: WeatherField,
 	value: number | null,
 	preferences?: PreferencesDto | null
 ): { value: string; unit: string; display: string } {
-	const baseUnit = field === 'uv_index' ? '' : resolveDisplayUnit(field, preferences);
-	// The S2120 reports how hard it rains (mm/h), not how much has fallen, so
-	// its values must never be added up to a total.
-	const unit = field === 'rainfall' ? `${baseUnit}/h` : baseUnit;
 	if (value === null) return { value: '—', unit: '', display: '—' };
-	const text =
-		field === 'humidity' || field === 'uv_index'
-			? formatNumber(value, { maximumFractionDigits: 1 })
-			: formatFixed(
-					value,
-					field === 'lux' || field === 'wind_direction' ? 0 : (UNIT_DECIMALS[baseUnit] ?? 1)
-				);
+	const { unit, decimals } = weatherUnit(field, preferences);
+	const text = formatNumber(value, {
+		minimumFractionDigits: field === 'humidity' || field === 'uv_index' ? 0 : decimals,
+		maximumFractionDigits: decimals
+	});
 	const separator = unit === '°' ? '' : ' ';
 	return { value: text, unit, display: unit ? `${text}${separator}${unit}` : text };
-}
-
-function formatFixed(value: number, digits: number): string {
-	return formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** Index into the 16 compass points (N, NNE, NE, …) for a bearing in degrees. */
@@ -123,7 +128,7 @@ export function compassPoint(degrees: number): number {
 }
 
 // ---------------------------------------------------------------------------
-// Figures for the cards
+// Figures for the page
 // ---------------------------------------------------------------------------
 
 export function lowest(readings: WeatherReading[], field: WeatherField): number | null {
@@ -167,39 +172,12 @@ export function pressureChange(
 }
 
 // ---------------------------------------------------------------------------
-// Chart geometry: x runs 0–1000 and y 0–100 in every panel
+// Sparklines: x runs 0–1000 and y 0–100
 // ---------------------------------------------------------------------------
 
 export interface Scale {
 	low: number;
-	step: number;
 	high: number;
-}
-
-const NICE_STEPS = [1, 2, 3, 4, 5, 6, 8];
-const tidy = (value: number) => Number(value.toPrecision(12));
-
-/**
- * The tightest scale of two round steps that holds `min`–`max`. `minStep` keeps
- * sensor noise from filling the panel; `ceiling` is a value it never passes.
- */
-export function niceScale(
-	min: number,
-	max: number,
-	{ minStep, ceiling = Infinity }: { minStep: number; ceiling?: number }
-): Scale {
-	for (let power = Math.floor(Math.log10(minStep)); ; power += 1) {
-		for (const nice of NICE_STEPS) {
-			const step = tidy(nice * 10 ** power);
-			if (step < minStep) continue;
-			const low = tidy(Math.floor(tidy(min / step)) * step);
-			const high = tidy(low + 2 * step);
-			if (high < max) continue;
-			return high > ceiling
-				? { low: tidy(ceiling - 2 * step), step, high: ceiling }
-				: { low, step, high };
-		}
-	}
 }
 
 /** The time between readings that counts as an outage: three missed reports. */
@@ -252,21 +230,16 @@ export function linePaths(
 	};
 }
 
-/** Round local times for the axis, leaving out the ones that would be cut off at an edge. */
-export function timeTicks(start: number, end: number): number[] {
-	const hours = (end - start) / HOUR;
-	const step = hours <= 6 ? 1 : hours <= 12 ? 2 : hours <= 30 ? 4 : hours <= 54 ? 8 : 12;
-	const margin = (end - start) * 0.04;
-	const ticks: number[] = [];
-	const midnight = new Date(start);
-	midnight.setHours(0, 0, 0, 0);
-	for (let hour = 0; ; hour += step) {
-		// By calendar hour, so ticks stay on round hours over a clock change.
-		const tick = new Date(midnight);
-		tick.setHours(hour);
-		if (tick.getTime() > end - margin) return ticks;
-		if (tick.getTime() >= start + margin) ticks.push(tick.getTime());
-	}
+/** The scale that makes a field's line fill its sparkline; null without a value. */
+export function sparklineScale(readings: WeatherReading[], field: WeatherField): Scale | null {
+	const low = lowest(readings, field);
+	const high = peak(readings, field);
+	if (low === null || high === null) return null;
+	// Rain is drawn as bars, which start at 0.
+	const from = field === 'rainfall' ? 0 : low;
+	// No change: a line through the middle, or along the bottom when it is all 0.
+	if (from === high.value) return { low: from - (from === 0 ? 0 : 1), high: from + 1 };
+	return { low: from, high: high.value };
 }
 
 /** Index of the reading nearest in time. */
