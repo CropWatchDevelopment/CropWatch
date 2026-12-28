@@ -25,12 +25,14 @@
 		locationName: string;
 		timeZone: string;
 		disabled?: boolean;
+		/** The page's main action: a filled button in the size of the fields beside it. */
+		prominent?: boolean;
 	}
 
 	const CSV_PAGE_SIZE = 1000;
 	const MAX_EXPORT_PAGES = 100;
 
-	let { devEui, locationName, timeZone, disabled = false }: Props = $props();
+	let { devEui, locationName, timeZone, disabled = false, prominent = false }: Props = $props();
 
 	const toast = useCwToast();
 	// Exports only with a session: that token is what the services send.
@@ -179,13 +181,13 @@
 
 <CwButton
 	id="device-csv-export-open-button"
-	variant="secondary"
-	size="sm"
+	variant={prominent ? 'primary' : 'secondary'}
+	size={prominent ? 'md' : 'sm'}
 	disabled={disabled || !app.accessToken || !devEui}
 	onclick={openDialog}
 >
 	<Icon src={DOWNLOAD_ICON} alt="" class="h-4 w-4" />
-	{m.devices_csv_export()}
+	{prominent ? m.devices_csv_export_action() : m.devices_csv_export()}
 </CwButton>
 
 <!-- No way out while an export runs: CwDialog's own × closes it before

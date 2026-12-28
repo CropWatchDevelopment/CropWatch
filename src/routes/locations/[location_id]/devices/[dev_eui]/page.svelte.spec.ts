@@ -183,16 +183,17 @@ describe('device page', () => {
 		);
 		navigated();
 
-		const range = `[aria-label="${m.devices_range_label()}"] [aria-pressed="true"]`;
 		await vi.waitFor(() =>
-			expect(document.querySelector(range)?.textContent?.trim()).toBe(
-				m.devices_range_hours_short({ hours: '24' })
+			expect(document.getElementById('device-header-range')?.textContent).toContain(
+				m.devices_range_last_hours({ hours: '24' })
 			)
 		);
-		expect(document.querySelector('.weather-charts__title')?.textContent).toBe(
+		expect(document.querySelector('.weather-trends h2')?.textContent).toContain(
 			m.devices_range_last_hours({ hours: '24' })
 		);
-		expect(chart()).toBeNull();
+		expect(document.querySelector('.station-header__status')?.textContent?.trim()).toBe(
+			m.status_online()
+		);
 	});
 
 	it("loads today's readings once the page is shown and hands them to the display", async () => {

@@ -110,27 +110,60 @@ describe('device dashboard header', () => {
 		expect(onSelectRange).toHaveBeenCalledWith(72);
 	});
 
-	it('names a weather station plainly and offers its ranges as one control', () => {
-		const { onSelectRange } = render({ activeRange: 24, weatherStation: true });
+	it('gives a weather station its own heading, with its ranges as a list', async () => {
+		const { onSelectRange } = render({
+			activeRange: 24,
+			weatherStation: true,
+			model: 'S2120',
+			compareHref: '/compare?dev_eui_a=DEV-1',
+			lastUpdatedAt: new Date().toISOString()
+		});
 
-		expect(document.querySelector('.cw-card__title')?.textContent?.trim()).toBe('Soil probe');
-		expect(document.querySelector('[id^="device-header-range-"][id$="-button"]')).toBeNull();
-		const group = document.querySelector(`[aria-label="${m.devices_range_label()}"]`)!;
-		const options = [...group.querySelectorAll('button')];
-		expect(options.map((option) => option.textContent?.trim())).toEqual(
-			getRangeOptions().map((range) => range.shortLabel)
+		expect(document.querySelector('h1')?.textContent).toBe('Soil probe');
+		expect(document.querySelector('.cw-card')).toBeNull();
+		expect(text()).toContain('S2120 · LoRaWAN');
+		expect(text()).toContain(m.devices_dashboard_dev_eui({ devEui: 'DEV-1' }));
+		// Every tool of the other devices is still there.
+		for (const id of [
+			'device-notes-review-open-button',
+			'device-gateways-open-button',
+			'device-header-compare-button',
+			'device-header-settings-button'
+		]) {
+			expect(byId(id), id).not.toBeNull();
+		}
+		expect(byId('device-csv-export-open-button')?.textContent).toContain(
+			m.devices_csv_export_action()
 		);
-		expect(options.map((option) => option.getAttribute('aria-pressed'))).toEqual([
-			'false',
-			'true',
-			'false',
-			'false'
-		]);
 
-		options[0].click();
-		expect(onSelectRange).toHaveBeenLastCalledWith('today');
+		const range = byId('device-header-range')!;
+		expect(range.textContent).toContain(m.devices_range_last_hours({ hours: '24' }));
+		range.click();
+		flushSync();
+		const options = [...document.querySelectorAll<HTMLElement>('[role="option"]')];
+		expect(options.map((option) => option.textContent?.trim())).toEqual(
+			getRangeOptions().map(({ label }) => label)
+		);
 		options[2].click();
-		expect(onSelectRange).toHaveBeenLastCalledWith(48);
+		await vi.waitFor(() => expect(onSelectRange).toHaveBeenLastCalledWith(48));
+	});
+
+	it('says whether a weather station still reports, once it has reported', () => {
+		const status = () => document.querySelector('.station-header__status')?.textContent?.trim();
+		const lastUpdatedAt = new Date().toISOString();
+		render({ weatherStation: true, lastUpdatedAt });
+		expect(status()).toBe(m.status_online());
+		view?.unmount();
+
+		render({ weatherStation: true, lastUpdatedAt, offline: true });
+		expect(status()).toBe(m.status_offline());
+		view?.unmount();
+
+		render({ weatherStation: true, permissionLevel: PermissionLevel.USER, fetching: true });
+		expect(status()).toBeUndefined();
+		expect(text()).toContain(m.common_not_available());
+		expect(text()).toContain(m.devices_loading_telemetry());
+		expect(byId('device-csv-export-open-button')).toBeNull();
 	});
 
 	it('disables the ranges and tools while controls are disabled', () => {

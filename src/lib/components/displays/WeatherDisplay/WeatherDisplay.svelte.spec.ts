@@ -1,11 +1,12 @@
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import type { PreferencesDto } from '#lib/api/api.dtos.ts';
 import type { DeviceDisplayProps } from '#lib/interfaces/deviceDisplay.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { createFakeFetch, jsonResponse } from '#lib/testing/http.ts';
 import { renderWithServices } from '#lib/testing/render.ts';
-import { formatReadingTime } from './weather-panels';
+import { directionName, formatReadingTime } from './weather-panels';
 import WeatherDisplay from './WeatherDisplay.svelte';
 
 // The row's note dialog posts to the device page's own action.
@@ -62,32 +63,32 @@ function render(props: Partial<DeviceDisplayProps> = {}, preferences?: Preferenc
 
 const squash = (node: Element | null | undefined) =>
 	node?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+const byId = (id: string) => document.getElementById(id) as HTMLButtonElement | null;
+/** What each measure's card shows, by its name. */
 const cards = () =>
 	Object.fromEntries(
-		[...document.querySelectorAll('.weather-kpi')].map((card) => [
-			squash(card.querySelector('.weather-kpi__name')),
-			[
-				squash(card.querySelector('.weather-kpi__value')),
-				squash(card.querySelector('.weather-kpi__note'))
-			]
+		[...document.querySelectorAll('.weather-hero, .weather-tile')].map((card) => [
+			squash(card.querySelector('.weather-hero__name, .weather-tile__name')),
+			squash(card.querySelector('.weather-hero__value, .weather-tile__value'))
 		])
 	);
-const panelValues = () =>
-	[...document.querySelectorAll('.weather-panel__value')].map((value) => squash(value));
-const shownTime = () => squash(document.querySelector('.weather-charts__shown strong'));
-const slider = () => document.getElementById('weather-charts-time') as HTMLInputElement;
-const tableRows = () => [...document.querySelectorAll('.cw-data-table tbody tr')];
+const figures = (root: ParentNode = document) =>
+	[...root.querySelectorAll('.weather-wind dl > div')].map((figure) => [
+		squash(figure.querySelector('dt')),
+		squash(figure.querySelector('dd'))
+	]);
+const tableRows = () => [...document.querySelectorAll('.weather-table tbody tr')];
+const dialog = () => document.querySelector('dialog[open]');
+const legend = (root: ParentNode = document) => squash(root.querySelector('.weather-plot'));
+const slider = () => document.getElementById('weather-detail-time') as HTMLInputElement;
 
-function point(type: string, share: number, pointerType = 'mouse') {
-	const plot = document.querySelector('.weather-panel__plot')!;
-	const { left, width } = plot.getBoundingClientRect();
-	plot.dispatchEvent(
-		new PointerEvent(type, { bubbles: true, clientX: left + width * share, pointerType })
-	);
+function click(id: string) {
+	byId(id)!.click();
 	flushSync();
 }
 
-beforeEach(() => {
+beforeEach(async () => {
+	await page.viewport(1200, 900);
 	document.body.style.width = '1200px';
 });
 
@@ -99,125 +100,114 @@ afterEach(() => {
 });
 
 describe('weather station display', () => {
-	it('shows every measure of the newest reading, with one more fact each', () => {
+	it('shows every measure of the newest reading', () => {
 		render();
 
 		expect(cards()).toEqual({
-			[m.sensor_temperature()]: [
-				'12.2 °C',
-				m.weather_station_low_high({ low: '10.6', high: '15.6' })
-			],
-			[m.sensor_humidity()]: ['94 %', m.weather_station_dew_point({ value: '11.3 °C' })],
-			[m.weather_station_rain()]: [
-				'0.9 mm/h',
-				m.weather_station_peak_at({ value: '2.1 mm/h', time: '11:00' })
-			],
-			[m.weather_station_wind()]: [
-				m.weather_station_calm(),
-				m.weather_station_vane({ speed: '0.0 m/s', direction: 'N' })
-			],
-			[m.sensor_pressure()]: ['1,022.7 hPa', m.weather_station_pressure_up({ value: '1.3' })],
-			[m.weather_station_light_uv()]: [
-				'0 lx',
-				m.weather_station_uv_peak({ uv: '0', peak: '11,980 lx' })
-			]
+			[m.weather_station_air_temperature()]: '12.2°C',
+			[m.sensor_humidity()]: '94%',
+			[m.weather_station_wind_speed()]: m.weather_station_calm(),
+			[m.weather_station_rain_rate()]: '0.9mm/h',
+			[m.weather_station_air_pressure()]: '1,022.7hPa',
+			[m.weather_station_light()]: '0lx',
+			[m.sensor_uv_index()]: '0'
 		});
+		expect(squash(document.querySelector('.weather-hero__high'))).toContain('15.6 °C');
+		expect(squash(document.querySelector('.weather-hero__low'))).toContain('10.6 °C');
+		expect(squash(document.querySelector('.weather-hero__dew'))).toContain('11.3 °C');
 	});
 
-	it('says where the wind comes from, and mutes the vane only when it is calm', () => {
+	it('draws a sparkline per measure: bars for rain, lines for the others', () => {
+		render();
+		const spark = (field: string) => byId(`weather-station-${field}-button`)!;
+
+		expect(spark('rainfall').querySelectorAll('rect')).toHaveLength(4);
+		expect(spark('rainfall').querySelector('path.weather-sparkline__line')).toBeNull();
+		expect(spark('humidity').querySelector('path.weather-sparkline__line')).not.toBeNull();
+	});
+
+	it('says where the wind comes from, but not when it is calm', () => {
 		render({ latestData: HISTORY[1], historicalData: HISTORY.slice(1) });
-		expect(cards()[m.weather_station_wind()]).toEqual([
-			'3.4 m/s',
-			m.weather_station_wind_from({ direction: 'NW', degrees: '315°' })
+		expect(figures()).toEqual([
+			[m.weather_station_wind_from_label(), `${directionName(315)} 315°`],
+			[m.weather_station_average_speed(), '1.1 m/s'],
+			[m.weather_station_max_speed(), '3.4 m/s']
 		]);
-		expect(document.querySelector('.weather-kpi__vane--calm')).toBeNull();
 		view?.unmount();
 
 		render();
-		expect(document.querySelector('.weather-kpi__vane--calm')).not.toBeNull();
+		expect(figures()[0][1]).toBe(m.weather_station_calm());
 	});
 
-	it('tells a fall and a steady pressure apart, and a dry, dark period', () => {
-		const pressure = (now: number) => {
-			view?.unmount();
-			render({ latestData: null, historicalData: [reading(0, { pressure: now }), reading(-3)] });
-			return cards()[m.sensor_pressure()][1];
-		};
-		expect(pressure(1018.5)).toBe(m.weather_station_pressure_down({ value: '1.5' }));
-		expect(pressure(1020.01)).toBe(m.weather_station_pressure_steady());
-		expect(cards()[m.weather_station_rain()][1]).toBe(m.weather_station_no_rain());
-		expect(cards()[m.weather_station_light_uv()][1]).toBe(m.weather_station_uv({ value: '0' }));
-	});
-
-	it('gives each measure its own chart, reading the newest values', () => {
+	it('charts the group of measures chosen', () => {
 		render();
+		expect(legend()).toContain(`${m.sensor_humidity()} (%)`);
 
-		expect(squash(document.querySelector('.weather-charts__title'))).toBe('Last 24');
-		expect(
-			[...document.querySelectorAll('.weather-panel__name')].map((name) => squash(name))
-		).toEqual([
-			m.sensor_temperature(),
-			m.sensor_humidity(),
-			m.weather_station_rain(),
+		const groups = [
+			...document.querySelectorAll<HTMLButtonElement>('.weather-trends__measures button')
+		];
+		expect(groups.map((group) => squash(group))).toEqual([
+			m.weather_station_group_air(),
 			m.weather_station_wind(),
+			m.weather_station_rain(),
 			m.sensor_pressure(),
-			m.sensor_lux()
+			m.weather_station_group_light()
 		]);
-		expect(panelValues()).toEqual([
-			`12.2 °C ${m.weather_station_air()}`,
-			`11.3 °C ${m.sensor_dew_point()}`,
-			'94 %',
-			'0.9 mm/h',
-			`0.0 m/s ${m.weather_station_calm()}`,
-			'1,022.7 hPa',
-			`0 lx ${m.weather_station_uv({ value: '0' })}`
-		]);
-		// Dry hours have no bar.
-		expect(document.querySelectorAll('.weather-panel__bar')).toHaveLength(2);
+		groups[4].click();
+		flushSync();
+		expect(legend()).toContain(`${m.weather_station_light()} (klx)`);
+		expect(legend()).not.toContain(m.sensor_humidity());
+
+		click('weather-station-expand-button');
+		expect(dialog()?.textContent).toContain(m.weather_station_light_title());
 	});
 
-	it('reads every chart at the time pointed at, and returns to the newest', () => {
+	it('opens the details of a measure, with one more fact about it', () => {
 		render();
-		const latest = m.weather_station_latest({ time: formatReadingTime(NOON) });
-		expect(shownTime()).toBe(latest);
+		click('weather-station-rainfall-button');
 
-		point('pointermove', 0.65);
-		expect(shownTime()).toBe(formatReadingTime(NOON - 3_600_000));
-		expect(panelValues()[3]).toBe('2.1 mm/h');
-		expect(panelValues()[4]).toBe('3.4 m/s NW');
-		expect(slider().value).toBe('2');
-
-		point('pointerleave', 0.65);
-		expect(shownTime()).toBe(latest);
-
-		// A finger lifting off keeps the time it chose.
-		point('pointerdown', 0, 'touch');
-		point('pointerleave', 0, 'touch');
-		expect(shownTime()).toBe(formatReadingTime(NOON - 3 * 3_600_000));
+		expect(squash(dialog())).toContain(m.weather_station_rain_rate());
+		expect(squash(dialog())).toContain(
+			m.weather_station_peak_at({ value: '2.1 mm/h', time: '11:00' })
+		);
+		// An intensity: the page must not let it pass for an amount.
+		expect(squash(dialog())).toContain(m.weather_station_rain_note());
+		expect(squash(dialog())).toContain(m.weather_station_readings_other({ count: 4 }));
+		expect(slider()).toBeNull();
 	});
 
-	it('reads the charts with the slider too', () => {
+	it('reads the wind at any time of the period', () => {
 		render();
-		slider().value = '1';
+		click('weather-station-wind_speed-button');
+		const wind = () => figures(dialog()!).map(([, value]) => value);
+		expect(squash(dialog())).toContain(m.weather_station_wind_title());
+		expect(wind()).toEqual([m.weather_station_calm(), '0.0 m/s', '—']);
+		expect(byId('weather-detail-latest-button')!.disabled).toBe(true);
+
+		slider().value = '2';
 		slider().dispatchEvent(new Event('input', { bubbles: true }));
 		flushSync();
+		expect(slider().getAttribute('aria-valuetext')).toBe(formatReadingTime(NOON - 3_600_000));
+		// From the north-west, so towards the south-east.
+		expect(wind()).toEqual([`${directionName(315)} 315°`, '3.4 m/s', directionName(135)]);
 
-		expect(slider().getAttribute('aria-valuetext')).toBe(formatReadingTime(NOON - 2 * 3_600_000));
-		expect(panelValues()[6]).toBe(`11,980 lx ${m.weather_station_uv({ value: '0.6' })}`);
+		click('weather-detail-latest-button');
+		expect(slider().value).toBe('3');
+		slider().value = '3';
+		slider().dispatchEvent(new Event('input', { bubbles: true }));
+		flushSync();
+		expect(wind()[0]).toBe(m.weather_station_calm());
 	});
 
 	it('leaves out what the station did not send', () => {
-		const without = { pressure: null, wind_speed: null, uv_index: null };
-		render({
-			latestData: null,
-			historicalData: [reading(0, without), reading(-1, without)]
-		});
+		const without = { pressure: null, wind_speed: null, wind_direction: null, uv_index: null };
+		render({ latestData: null, historicalData: [reading(0, without), reading(-1, without)] });
 
-		expect(cards()[m.sensor_pressure()]).toEqual(['—', '']);
-		expect(cards()[m.weather_station_wind()]).toEqual(['—', '']);
-		expect(
-			[...document.querySelectorAll('.weather-panel__name')].map((name) => squash(name))
-		).not.toContain(m.sensor_pressure());
+		expect(cards()[m.weather_station_air_pressure()]).toBe('—');
+		expect(cards()[m.weather_station_wind_speed()]).toBe('—');
+		expect(figures().map(([, value]) => value)).toEqual(['—', '—', '—']);
+		click('weather-station-pressure-button');
+		expect(squash(dialog())).toContain(m.weather_station_no_readings());
 	});
 
 	it("uses the user's units throughout", () => {
@@ -227,31 +217,68 @@ describe('weather station display', () => {
 			time_format: '12h'
 		} as PreferencesDto);
 
-		expect(cards()[m.sensor_temperature()][0]).toBe('54.0 °F');
-		point('pointermove', 0.65);
-		expect(panelValues()[4]).toBe('12.2 km/h NW');
+		expect(cards()[m.weather_station_air_temperature()]).toBe('54.0°F');
+		expect(figures()[2][1]).toBe('12.2 km/h');
+		expect(legend()).toContain('(°F)');
 	});
 
 	it('shows a first reading at once and says when the charts start', () => {
 		render({ historicalData: [HISTORY[0]], latestData: HISTORY[0] });
 
-		expect(cards()[m.sensor_temperature()]).toEqual(['12.2 °C', m.weather_station_single()]);
-		expect(cards()[m.sensor_pressure()][1]).toBe(m.weather_station_pressure_wait());
-		expect(document.querySelector('.weather-charts')).toBeNull();
+		expect(cards()[m.weather_station_air_temperature()]).toBe('12.2°C');
+		expect(byId('weather-station-humidity-button')!.disabled).toBe(true);
+		expect(document.querySelector('.weather-trends')).toBeNull();
 		expect(document.body.textContent).toContain(m.weather_station_charts_wait_title());
 		expect(document.body.textContent).toContain(m.weather_station_readings_one());
 	});
 
-	it('keeps the newest reading on the cards when the period is empty', () => {
-		render({ historicalData: [] });
-		expect(cards()[m.sensor_temperature()]).toEqual(['12.2 °C', '']);
+	it('keeps the newest reading on the cards when the period is empty, and mutes an old one', () => {
+		render({ historicalData: [], offline: true });
+		expect(cards()[m.weather_station_air_temperature()]).toBe('12.2°C');
+		expect(document.querySelector('.weather-summary--offline')).not.toBeNull();
 		expect(document.body.textContent).toContain(m.weather_station_no_readings());
 		expect(document.querySelector('.cw-data-table')).toBeNull();
 		view?.unmount();
 
 		render({ historicalData: [], latestData: null, loading: true });
-		expect(cards()[m.sensor_temperature()][0]).toBe('—');
+		expect(cards()[m.weather_station_air_temperature()]).toBe('—');
+		expect(document.querySelector('.weather-summary--offline')).toBeNull();
 		expect(document.body.textContent).not.toContain(m.weather_station_no_readings());
+	});
+
+	it('lists the newest readings first, and all of them on request', async () => {
+		render({ historicalData: Array.from({ length: 8 }, (_, index) => reading(-index)) });
+		await vi.waitFor(() => expect(tableRows()).toHaveLength(5));
+		expect(squash(tableRows()[0].querySelector('td'))).toBe(formatReadingTime(NOON));
+		expect(document.querySelector('.weather-table .cw-data-table__toolbar input')).toBeNull();
+
+		click('weather-station-view-all-button');
+		await vi.waitFor(() => expect(tableRows()).toHaveLength(8));
+		const search = document.querySelector<HTMLInputElement>(
+			'.weather-table .cw-data-table__toolbar input'
+		)!;
+		search.value = formatReadingTime(NOON - 7 * 3_600_000);
+		search.dispatchEvent(new Event('input', { bubbles: true }));
+		await vi.waitFor(() => expect(tableRows()).toHaveLength(1));
+
+		click('weather-station-view-all-button');
+		await vi.waitFor(() => expect(tableRows()).toHaveLength(5));
+	});
+
+	it('starts with two readings on a phone', async () => {
+		await page.viewport(390, 800);
+		render();
+		await vi.waitFor(() => expect(tableRows()).toHaveLength(2));
+	});
+
+	it('opens a reading from its row', async () => {
+		render();
+		await vi.waitFor(() => expect(tableRows()).toHaveLength(4));
+		(tableRows()[1] as HTMLElement).click();
+		flushSync();
+
+		expect(squash(dialog())).toContain(formatReadingTime(NOON - 3_600_000));
+		expect(squash(dialog())).toContain('2.1 mm/h');
 	});
 
 	it('lists every measure, newest first, with the alarms of each reading', async () => {
@@ -273,7 +300,7 @@ describe('weather station display', () => {
 			'80 %',
 			'2.1 mm/h',
 			'3.4 m/s',
-			'NW 315°',
+			`${directionName(315)} 315°`,
 			'1,020.0 hPa',
 			'0 lx',
 			'0'
@@ -294,13 +321,14 @@ describe('weather station display', () => {
 		const before = buttons().length;
 		(buttons()[0] as HTMLButtonElement).click();
 		flushSync();
-		const dialog = document.querySelector('dialog[open]')!;
-		const body = dialog.querySelector('textarea')!;
+		// The button is on a row that opens its reading: only the note's dialog may open.
+		expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+		const body = dialog()!.querySelector('textarea')!;
 		body.value = 'Cleaned the gauge';
 		body.dispatchEvent(new Event('input', { bubbles: true }));
 		flushSync();
 		(
-			[...dialog.querySelectorAll('button')].find((button) =>
+			[...dialog()!.querySelectorAll('button')].find((button) =>
 				button.textContent?.includes(m.display_save_note())
 			) as HTMLButtonElement
 		).click();

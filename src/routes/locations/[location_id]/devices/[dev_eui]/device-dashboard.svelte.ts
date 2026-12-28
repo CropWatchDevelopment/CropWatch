@@ -121,7 +121,7 @@ export class DeviceDashboard {
 	// a STRING ("15", "-1", …). normalizeCwUploadIntervalMinutes rejects
 	// non-positive / non-finite values so the refresh scheduler falls back to its
 	// own default instead of scheduling a tight loop.
-	readonly #uploadIntervalMinutes = $derived.by(() => {
+	readonly uploadIntervalMinutes = $derived.by(() => {
 		const { device } = this.#data();
 		return normalizeCwUploadIntervalMinutes(
 			device?.upload_interval ?? device?.cw_device_type?.default_upload_interval
@@ -230,7 +230,7 @@ export class DeviceDashboard {
 	 */
 	scheduleRefresh(): (() => void) | undefined {
 		if (!this.authToken || !this.devEui) return;
-		const intervalMinutes = this.#uploadIntervalMinutes;
+		const intervalMinutes = this.uploadIntervalMinutes;
 
 		const scheduler = createCwDeviceRefreshScheduler({
 			fetcher: async () => {
