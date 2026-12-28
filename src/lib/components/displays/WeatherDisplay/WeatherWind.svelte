@@ -27,8 +27,8 @@
 	};
 
 	let calm = $derived(reading.wind_speed === 0);
-	// Without wind the vane only points where it last stopped.
-	let direction = $derived(calm ? null : reading.wind_direction);
+	// Without wind this is where the vane last stopped: shown, but not as where wind comes from.
+	let direction = $derived(reading.wind_direction);
 	let stats = $derived(
 		readings
 			? computeStats(readings.map(({ wind_speed }) => wind_speed).filter((speed) => speed !== null))
@@ -39,10 +39,9 @@
 
 	let figures = $derived([
 		{
-			label: m.weather_station_wind_from_label(),
-			value: calm
-				? m.weather_station_calm()
-				: direction === null
+			label: calm ? m.weather_station_wind_direction() : m.weather_station_wind_from_label(),
+			value:
+				direction === null
 					? '—'
 					: `${directionName(direction)} ${formatWeatherValue('wind_direction', direction).display}`
 		},
@@ -55,7 +54,7 @@
 					{ label: m.weather_station_speed(), value: speed(reading.wind_speed) },
 					{
 						label: m.weather_station_heading_to(),
-						value: directionName(direction === null ? null : direction + 180)
+						value: directionName(calm || direction === null ? null : direction + 180)
 					}
 				])
 	]);
