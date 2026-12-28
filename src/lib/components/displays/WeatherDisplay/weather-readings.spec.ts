@@ -6,10 +6,9 @@ import {
 	linePaths,
 	lowest,
 	nearestIndex,
-	niceScale,
 	peak,
 	pressureChange,
-	timeTicks,
+	sparklineScale,
 	toWeatherReading,
 	toWeatherReadings,
 	typicalInterval
@@ -118,25 +117,18 @@ describe('weather readings', () => {
 	});
 });
 
-describe('weather chart geometry', () => {
-	it.each([
-		[7.6, 15.6, { minStep: 1 }, [6, 18]],
-		[64, 94, { minStep: 5, ceiling: 100 }, [60, 100]],
-		[1021.2, 1024.9, { minStep: 1 }, [1020, 1026]],
-		[0, 0, { minStep: 2 }, [0, 4]],
-		[0, 11980, { minStep: 50 }, [0, 12000]],
-		[-3.2, 1.1, { minStep: 1 }, [-4, 4]],
-		[100, 100, { minStep: 5, ceiling: 100 }, [90, 100]],
-		[0, 0.31, { minStep: 0.08 }, [0, 0.4]]
-	])('scales %d–%d in two round steps', (min, max, options, [low, high]) => {
-		const scale = niceScale(min, max, options);
-		expect(scale.low).toBeCloseTo(low);
-		expect(scale.high).toBeCloseTo(high);
-		expect(scale.low + 2 * scale.step).toBeCloseTo(high);
+describe('weather sparklines', () => {
+	it('scales a sparkline to its values, and rain from 0', () => {
+		const list = readings(row(0, { rainfall: 1, lux: 0 }), row(30, { rainfall: 3, lux: 0 }));
+		expect(sparklineScale(list, 'rainfall')).toEqual({ low: 0, high: 3 });
+		// No change runs through the middle; nothing but 0 along the bottom.
+		expect(sparklineScale(list, 'temperature_c')).toEqual({ low: 9, high: 11 });
+		expect(sparklineScale(list, 'lux')).toEqual({ low: 0, high: 1 });
+		expect(sparklineScale(list, 'pressure')).toBeNull();
 	});
 
 	it('draws one line, and breaks it where the station was silent', () => {
-		const scale = { low: 0, step: 10, high: 20 };
+		const scale = { low: 0, high: 20 };
 		const steady = readings(row(0), row(30), row(60));
 		expect(linePaths(steady, 'temperature_c', scale).line).toBe('M0.0 50.0L500.0 50.0L1000.0 50.0');
 
@@ -147,7 +139,7 @@ describe('weather chart geometry', () => {
 
 	it('keeps the line through a lost reading or a value the station left out', () => {
 		const list = readings(row(0), row(30, { temperature_c: null }), row(60), row(90));
-		expect(linePaths(list, 'temperature_c', { low: 0, step: 10, high: 20 }).line).toBe(
+		expect(linePaths(list, 'temperature_c', { low: 0, high: 20 }).line).toBe(
 			'M0.0 50.0L666.7 50.0L1000.0 50.0'
 		);
 	});
@@ -155,24 +147,6 @@ describe('weather chart geometry', () => {
 	it('takes the median time between readings', () => {
 		expect(typicalInterval(readings(row(0), row(30), row(60), row(300)))).toBe(30 * MINUTE);
 		expect(typicalInterval(readings(row(0)))).toBe(30 * MINUTE);
-	});
-
-	it.each([
-		[4, 1],
-		[10, 2],
-		[24, 4],
-		[48, 8],
-		[72, 12]
-	])('marks round hours over %d hours, every %d', (hours, step) => {
-		const start = START + 10 * MINUTE;
-		const ticks = timeTicks(start, start + hours * 60 * MINUTE);
-
-		expect(ticks.length).toBeGreaterThan(2);
-		expect(ticks.length).toBeLessThan(7);
-		for (const tick of ticks) {
-			expect(new Date(tick).getHours() % step).toBe(0);
-			expect(new Date(tick).getMinutes()).toBe(0);
-		}
 	});
 
 	it('finds the reading nearest to a time', () => {

@@ -43,6 +43,9 @@ export interface DeviceDisplayProps {
 	/** Whether historical data is currently being fetched. */
 	loading: boolean;
 
+	/** The device missed its last report, so its latest values are old. Weather-only. */
+	offline?: boolean;
+
 	/** Effective permission level for the current user on this device. */
 	permissionLevel: number;
 
