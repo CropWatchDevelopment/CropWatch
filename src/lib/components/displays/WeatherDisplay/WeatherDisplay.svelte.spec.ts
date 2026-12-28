@@ -126,7 +126,7 @@ describe('weather station display', () => {
 		expect(spark('humidity').querySelector('path.weather-sparkline__line')).not.toBeNull();
 	});
 
-	it('says where the wind comes from, but not when it is calm', () => {
+	it('says where the wind comes from, and where the vane points when it is calm', () => {
 		render({ latestData: HISTORY[1], historicalData: HISTORY.slice(1) });
 		expect(figures()).toEqual([
 			[m.weather_station_wind_from_label(), `${directionName(315)} 315°`],
@@ -136,7 +136,9 @@ describe('weather station display', () => {
 		view?.unmount();
 
 		render();
-		expect(figures()[0][1]).toBe(m.weather_station_calm());
+		// The station sends a direction without wind too: the dial must not be empty.
+		expect(figures()[0]).toEqual([m.weather_station_wind_direction(), `${directionName(0)} 0°`]);
+		expect(document.querySelector('.cw-wind-compass__arrow')).not.toBeNull();
 	});
 
 	it('charts the group of measures chosen', () => {
@@ -181,7 +183,7 @@ describe('weather station display', () => {
 		click('weather-station-wind_speed-button');
 		const wind = () => figures(dialog()!).map(([, value]) => value);
 		expect(squash(dialog())).toContain(m.weather_station_wind_title());
-		expect(wind()).toEqual([m.weather_station_calm(), '0.0 m/s', '—']);
+		expect(wind()).toEqual([`${directionName(0)} 0°`, '0.0 m/s', '—']);
 		expect(byId('weather-detail-latest-button')!.disabled).toBe(true);
 
 		slider().value = '2';
@@ -196,7 +198,7 @@ describe('weather station display', () => {
 		slider().value = '3';
 		slider().dispatchEvent(new Event('input', { bubbles: true }));
 		flushSync();
-		expect(wind()[0]).toBe(m.weather_station_calm());
+		expect(wind()[0]).toBe(`${directionName(0)} 0°`);
 	});
 
 	it('leaves out what the station did not send', () => {
@@ -206,6 +208,7 @@ describe('weather station display', () => {
 		expect(cards()[m.weather_station_air_pressure()]).toBe('—');
 		expect(cards()[m.weather_station_wind_speed()]).toBe('—');
 		expect(figures().map(([, value]) => value)).toEqual(['—', '—', '—']);
+		expect(document.querySelector('.cw-wind-compass__arrow')).toBeNull();
 		click('weather-station-pressure-button');
 		expect(squash(dialog())).toContain(m.weather_station_no_readings());
 	});
