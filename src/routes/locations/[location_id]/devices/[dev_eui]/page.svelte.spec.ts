@@ -324,27 +324,27 @@ describe('device page', () => {
 
 	it('opens the error dialog once per device that reports a fault', async () => {
 		services.telemetry.getDeviceDataWithinRange.mockResolvedValue([]);
-		const page = render(pageData({ device: device({ error_status: ' Sensor fault ' }) }));
+		const page = render(pageData({ device: device({ error_status: ' readings stuck ' }) }));
 
 		await vi.waitFor(() => expect(errorDialogOpen()).toBe(true));
 		expect(text()).toContain(m.devices_error_status_title());
 		expect(text()).toContain(m.devices_error_status_body());
-		expect(text()).toContain(m.devices_error_status_detail({ status: 'Sensor fault' }));
+		expect(text()).toContain(m.devices_error_status_detail({ status: 'readings stuck' }));
 		byId('device-error-close-button')?.click();
 		await vi.waitFor(() => expect(errorDialogOpen()).toBe(false));
 
 		// New data for the same device (e.g. refreshAll) keeps it closed…
-		page.setData(pageData({ device: device({ error_status: 'Sensor fault' }) }));
+		page.setData(pageData({ device: device({ error_status: 'readings stuck' }) }));
 		expect(errorDialogOpen()).toBe(false);
 
 		// …while another faulty device opens it again.
 		const faulty = pageData({
 			devEui: 'DEV-2',
-			device: device({ dev_eui: 'DEV-2', error_status: 'Battery' })
+			device: device({ dev_eui: 'DEV-2', error_status: 'unknown error code: 2' })
 		});
 		page.setData(faulty);
 		await vi.waitFor(() => expect(errorDialogOpen()).toBe(true));
-		expect(text()).toContain(m.devices_error_status_detail({ status: 'Battery' }));
+		expect(text()).toContain(m.devices_error_status_detail({ status: 'sensor 1 failure' }));
 
 		// Closed with the dialog's own close button, it stays closed for that device too.
 		document.querySelector<HTMLButtonElement>('dialog .cw-dialog__close')?.click();
@@ -353,11 +353,40 @@ describe('device page', () => {
 		expect(errorDialogOpen()).toBe(false);
 	});
 
+	it.each(['brown-out back-off', 'unknown error code: 14'])(
+		'says the device restarted, without a sensor error (%s)',
+		(status) => {
+			render(pageData({ device: device({ error_status: status }) }));
+
+			const notice = document.querySelector('.app-notice--warning')?.textContent;
+			expect(notice).toContain(m.devices_status_restarted_title());
+			expect(notice).toContain(m.devices_status_restarted_body());
+			expect(notice).not.toContain(status);
+			expect(byId('device-error-close-button')).toBeNull();
+			expect(text()).not.toContain(m.devices_error_status_title());
+			expect(text()).not.toContain(m.devices_error_status_body());
+		}
+	);
+
+	it.each([
+		['uplink failed', () => m.devices_status_device_title()],
+		['temperature below range', () => m.devices_status_out_of_range_title()],
+		['-55', () => m.devices_status_unknown_title({ status: '-55' })]
+	])('names the reported status in the notice (%s)', (status, title) => {
+		render(pageData({ device: device({ error_status: status }) }));
+
+		const notice = document.querySelector('.app-notice--warning')?.textContent;
+		expect(notice).toContain(title());
+		expect(notice).toContain(status);
+		expect(byId('device-error-close-button')).toBeNull();
+	});
+
 	it('shows no error dialog for a healthy device', () => {
 		render(pageData({ device: device({ error_status: '   ' }) }));
 
 		expect(byId('device-error-close-button')).toBeNull();
 		expect(text()).not.toContain(m.devices_error_status_body());
+		expect(document.querySelector('.app-notice--warning')).toBeNull();
 	});
 
 	it('disables the controls and loads nothing without a session', async () => {

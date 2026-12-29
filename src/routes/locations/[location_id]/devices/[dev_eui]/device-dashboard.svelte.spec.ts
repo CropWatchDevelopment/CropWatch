@@ -98,6 +98,7 @@ function setup(initial: DeviceDashboardData) {
 		data: () => data,
 		telemetry: services.telemetry,
 		relays: services.relays,
+		devices: services.devices,
 		toast
 	});
 	dashboards.push(dashboard);
@@ -509,6 +510,74 @@ describe('DeviceDashboard refresh scheduler', () => {
 			'Failed to fetch latest air data:',
 			expect.any(TypeError)
 		);
+	});
+});
+
+describe('DeviceDashboard error status', () => {
+	const restarted = (overrides: Partial<DeviceDashboardData> = {}) =>
+		sensorData({
+			device: device({ error_status: 'brown-out back-off' }),
+			latestData: { id: 'r0', created_at: at(-9 * MINUTE) },
+			...overrides
+		});
+	const reading = { id: 'r1', created_at: at(0) };
+
+	function refreshing(initial: DeviceDashboardData, latest: Record<string, unknown> = reading) {
+		const context = setup(initial);
+		context.services.telemetry.getDeviceDataWithinRange.mockResolvedValue([]);
+		context.services.telemetry.getDeviceLatestData.mockResolvedValue(latest);
+		return context;
+	}
+
+	it('re-reads the status when a new reading arrives, until the page loads the device again', async () => {
+		const { dashboard, services, navigate } = refreshing(restarted());
+		services.devices.getDevice.mockResolvedValue(device({ error_status: null }));
+		expect(dashboard.errorStatus).toBe('brown-out back-off');
+
+		await dashboard.refreshOnForeground();
+		expect(services.devices.getDevice).toHaveBeenCalledWith('DEV-1');
+		await vi.waitFor(() => expect(dashboard.errorStatus).toBeNull());
+
+		navigate(restarted({ device: device({ error_status: 'uplink failed' }) }));
+		expect(dashboard.errorStatus).toBe('uplink failed');
+	});
+
+	it('asks nothing for a healthy device, or without a new reading', async () => {
+		const healthy = refreshing(restarted({ device: device({ error_status: null }) }));
+		await healthy.dashboard.refreshOnForeground();
+		expect(healthy.services.devices.getDevice).not.toHaveBeenCalled();
+
+		const waiting = refreshing(restarted(), { id: 'r0', created_at: at(-9 * MINUTE) });
+		await waiting.dashboard.refreshOnForeground();
+		expect(waiting.services.devices.getDevice).not.toHaveBeenCalled();
+	});
+
+	it('keeps the status when it cannot be re-read', async () => {
+		const { dashboard, services } = refreshing(restarted());
+		services.devices.getDevice.mockRejectedValue(new Error('offline'));
+
+		await dashboard.refreshOnForeground();
+		await vi.waitFor(() => expect(console.error).toHaveBeenCalled());
+		expect(dashboard.errorStatus).toBe('brown-out back-off');
+	});
+
+	it('drops a status that arrives after the page moved to another device', async () => {
+		const { dashboard, services, navigate } = refreshing(restarted());
+		const answer = deferred<DeviceDto>();
+		services.devices.getDevice.mockReturnValue(answer.promise);
+
+		await dashboard.refreshOnForeground();
+		navigate(
+			restarted({
+				devEui: 'DEV-2',
+				device: device({ dev_eui: 'DEV-2', error_status: 'readings stuck' })
+			})
+		);
+		answer.resolve(device({ error_status: null }));
+		await answer.promise;
+		await Promise.resolve();
+
+		expect(dashboard.errorStatus).toBe('readings stuck');
 	});
 });
 

@@ -5,6 +5,7 @@ import type {
 	DashboardLocationGroup,
 	DashboardLocationPage,
 	DashboardRow,
+	DeviceDto,
 	PreferencesDto
 } from '#lib/api/api.dtos.ts';
 import { formatDateTime } from '#lib/i18n/format.ts';
@@ -233,7 +234,7 @@ describe('DashboardCards loading', () => {
 						latest: null,
 						last_data_updated_at: ago(MINUTE)
 					}),
-					row({ dev_eui: 'DEV-ERR', name: 'Faulty sensor', error_status: '-55' }),
+					row({ dev_eui: 'DEV-ERR', name: 'Faulty sensor', error_status: 'sensor 1 failure' }),
 					row({ dev_eui: 'DEV-OK', name: 'Blank status', error_status: '   ' })
 				])
 			])
@@ -247,6 +248,26 @@ describe('DashboardCards loading', () => {
 			sensorNamed('Faulty sensor')?.querySelector('.cw-sensor-card__error-text')?.textContent
 		).toBe(m.dashboard_sensor_error());
 		expect(sensorNamed('Blank status')?.querySelector('.cw-sensor-card__error')).toBeNull();
+	});
+
+	it.each([
+		['brown-out back-off', () => m.devices_status_restarted_title()],
+		['unknown error code: 14', () => m.devices_status_restarted_title()],
+		['temperature above range', () => m.devices_status_out_of_range_title()],
+		['uplink failed', () => m.devices_status_device_title()],
+		['-55', () => m.devices_status_unknown_title({ status: '-55' })]
+	])('says what "%s" is about in a notice, and keeps the readings', async (status, notice) => {
+		getLocations().mockResolvedValue(
+			locationsPage([group('loc-8', [row({ error_status: status })])])
+		);
+
+		render();
+
+		await expect.poll(() => sensorCards().length).toBe(1);
+		const card = sensorNamed('Greenhouse probe');
+		expect(card?.querySelector('.cw-sensor-card__notice-text')?.textContent).toBe(notice());
+		expect(card?.querySelector('.cw-sensor-card__error')).toBeNull();
+		expect(stats(card)).toHaveLength(2);
 	});
 
 	it('shows no reading for columns that are unset or hidden', async () => {
@@ -708,7 +729,7 @@ describe('DashboardCards refresh on return', () => {
 							row({
 								dev_eui: 'DEV-2',
 								name: 'Renamed',
-								error_status: '-55',
+								error_status: 'sensor 1 failure',
 								latest: { created_at: later, primary: 5, secondary: 6 }
 							}),
 							row({
@@ -851,6 +872,7 @@ describe('DashboardCards per-device refresh', () => {
 				[formatCwNumber(55, { decimals: 2, locale: 'en-US' }), '%']
 			]);
 		expect(getLatest()).toHaveBeenCalledWith('DEV-1');
+		expect(services.devices.getDevice).not.toHaveBeenCalled();
 	});
 
 	it('reads missing columns of the latest row as no reading', async () => {
@@ -892,6 +914,39 @@ describe('DashboardCards per-device refresh', () => {
 				labelFor('moisture', 'cw_soil_data').label(),
 				m.dashboard_column_last_seen()
 			]);
+	});
+
+	const notice = () =>
+		sensorNamed('Greenhouse probe')?.querySelector('.cw-sensor-card__notice-text')?.textContent ??
+		null;
+
+	it('re-reads the status of a device that has one when a new reading arrives', async () => {
+		getLocations().mockResolvedValue(
+			locationsPage([group('loc-8', [stale({ error_status: 'brown-out back-off' })])])
+		);
+		getLatest().mockResolvedValue({ created_at: ago(0), temperature_c: 25, moisture: 55 });
+		let answer!: (device: DeviceDto) => void;
+		services.devices.getDevice.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+
+		render();
+
+		await vi.waitFor(() => expect(services.devices.getDevice).toHaveBeenCalledWith('DEV-1'));
+		expect(notice()).toBe(m.devices_status_restarted_title());
+		answer({ error_status: null } as DeviceDto);
+		await expect.poll(notice).toBeNull();
+	});
+
+	it('keeps the status when it cannot be re-read', async () => {
+		getLocations().mockResolvedValue(
+			locationsPage([group('loc-8', [stale({ error_status: 'brown-out back-off' })])])
+		);
+		getLatest().mockResolvedValue({ created_at: ago(0), temperature_c: 25, moisture: 55 });
+		services.devices.getDevice.mockRejectedValue(new Error('offline'));
+
+		render();
+
+		await vi.waitFor(() => expect(consoleError).toHaveBeenCalled());
+		expect(notice()).toBe(m.devices_status_restarted_title());
 	});
 
 	it('leaves the card alone when the device has nothing newer', async () => {
