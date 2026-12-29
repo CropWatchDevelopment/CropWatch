@@ -24,6 +24,8 @@
 	import { formatSensorMeasurement } from '#lib/units/index.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getServices } from '#lib/services/context.ts';
+	import { classifyDeviceStatus } from '#lib/devices/device-status.ts';
+	import { deviceStatusTitle } from '#lib/devices/device-status-text.ts';
 	import { cwLocationCardLabels, cwSensorCardLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -43,7 +45,7 @@
 	let { filters, cardLayout = 'grid' }: { filters: Filters; cardLayout?: CardLayout } = $props();
 
 	const app = getAppContext();
-	const { dashboard } = getServices();
+	const { dashboard, devices } = getServices();
 
 	let groups = $state<DashboardLocationGroup[]>([]);
 	let total = $state(0);
@@ -181,6 +183,19 @@
 		if (detailsByDevEui[devEui] !== undefined && detailsByDevEui[devEui] !== 'loading') {
 			detailsByDevEui[devEui] = latest;
 		}
+		if (classifyDeviceStatus(row.error_status)) void refreshDeviceStatus(row);
+	}
+
+	/**
+	 * A new reading usually means a device with a status has recovered, but some
+	 * readings carry a status themselves, so ask rather than assume.
+	 */
+	async function refreshDeviceStatus(row: DashboardRow) {
+		try {
+			row.error_status = (await devices.getDevice(row.dev_eui)).error_status ?? null;
+		} catch (err) {
+			console.error(`Failed to refresh the status of ${row.dev_eui}`, err);
+		}
 	}
 
 	/** (Re)register every visible device and drop ones no longer on screen. */
@@ -253,13 +268,6 @@
 			...readingProps(col, row.latest?.secondary),
 			icon: sensorStateIcon(col, row.latest?.secondary) ?? def.icon
 		};
-	}
-
-	// A non-empty `error_status` on the device row means the sensor has reported a
-	// fault. Mirrors the device-detail page's convention. The raw status value is a
-	// device-side code (e.g. "-55"), so the card shows a localized message instead.
-	function hasDeviceError(row: DashboardRow): boolean {
-		return typeof row.error_status === 'string' && row.error_status.trim().length > 0;
 	}
 
 	function detailEntries(details: Record<string, unknown>, dataTable: string | null | undefined) {
@@ -402,12 +410,18 @@
 								details && details !== 'loading'
 									? detailEntries(details, row.device_type.data_table_v2)
 									: []}
+							{@const deviceStatus = classifyDeviceStatus(row.error_status)}
 							{@const lastSeen = row.last_data_updated_at ?? row.latest?.created_at ?? null}
 							<CwSensorCard
 								labels={cwSensorCardLabels()}
 								label={row.name}
 								status={row.latest ? 'online' : 'loading'}
-								hasError={hasDeviceError(row) ? m.dashboard_sensor_error() : null}
+								hasError={deviceStatus?.category === 'sensor'
+									? deviceStatusTitle(deviceStatus)
+									: null}
+								notice={deviceStatus && deviceStatus.category !== 'sensor'
+									? deviceStatusTitle(deviceStatus)
+									: null}
 								primaryValue={primary.value}
 								primaryUnit={primary.unit}
 								primaryLabel={primary.label}

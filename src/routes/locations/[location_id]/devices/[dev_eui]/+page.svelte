@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { AppPage } from '#lib/components/layout/index.ts';
+	import { AppNotice, AppPage } from '#lib/components/layout/index.ts';
 	import { afterNavigate } from '$app/navigation';
 	import { getAppContext } from '#lib/appContext.svelte.ts';
 	import {
@@ -19,6 +19,8 @@
 	import { cwResponsiveLineChartLabels } from '#lib/i18n/cwuiLabels.ts';
 	import { appTheme } from '#lib/theme/appTheme.svelte.ts';
 	import { getServices } from '#lib/services/context.ts';
+	import { classifyDeviceStatus } from '#lib/devices/device-status.ts';
+	import { deviceStatusBody, deviceStatusTitle } from '#lib/devices/device-status-text.ts';
 	import { resolveExportTimeZone } from './csvExport';
 	import type { PageProps } from './$types';
 	import { onDestroy } from 'svelte';
@@ -40,10 +42,10 @@
 
 	const toast = useCwToast();
 	const app = getAppContext();
-	const { relays, telemetry } = getServices();
+	const { devices, relays, telemetry } = getServices();
 
 	// History ranges, the latest reading, the refresh scheduler and relay commands.
-	const dashboard = new DeviceDashboard({ data: () => data, relays, telemetry, toast });
+	const dashboard = new DeviceDashboard({ data: () => data, devices, relays, telemetry, toast });
 
 	let locationName = $derived(readLocationName(data.device));
 	let exportTimeZone = $derived(resolveExportTimeZone(data.device));
@@ -97,19 +99,18 @@
 			dashboard.displayHistoricalData.length === 0
 	);
 
-	// A non-empty `error_status` on the device row means the sensor has reported a
-	// fault and likely needs replacing. Surface it in an auto-opening dialog.
-	let deviceErrorStatus = $derived(
-		typeof data.device?.error_status === 'string' ? data.device.error_status.trim() : ''
-	);
+	// Only a sensor fault means the sensor may need replacing: it opens a dialog.
+	// Anything else the device reports is a notice under the page's header.
+	let deviceStatus = $derived(classifyDeviceStatus(dashboard.errorStatus));
+	let sensorFault = $derived(deviceStatus?.category === 'sensor');
 	let errorDialogOpen = $state(false);
 	let errorDialogRouteKey = '';
 
-	// Auto-open the error dialog whenever we land on a device that has an error
-	// status set. Keyed on `routeKey` so it re-opens when navigating between
+	// Auto-open the error dialog whenever we land on a device with a sensor
+	// fault. Keyed on `routeKey` so it re-opens when navigating between
 	// devices, but stays closed once the user dismisses it for the current one.
 	$effect(() => {
-		if (deviceErrorStatus && errorDialogRouteKey !== dashboard.routeKey) {
+		if (sensorFault && errorDialogRouteKey !== dashboard.routeKey) {
 			errorDialogRouteKey = dashboard.routeKey;
 			errorDialogOpen = true;
 		}
@@ -139,11 +140,11 @@
 </svelte:head>
 
 <AppPage>
-	{#if deviceErrorStatus}
+	{#if deviceStatus && sensorFault}
 		<CwDialog bind:open={errorDialogOpen} title={m.devices_error_status_title()}>
-			<p class="device-page__error-body">{m.devices_error_status_body()}</p>
+			<p class="device-page__error-body">{deviceStatusBody(deviceStatus)}</p>
 			<p class="device-page__error-detail">
-				{m.devices_error_status_detail({ status: deviceErrorStatus })}
+				{m.devices_error_status_detail({ status: deviceStatus.status })}
 			</p>
 			{#snippet actions()}
 				<CwButton
@@ -179,6 +180,15 @@
 			{weatherStation}
 			titleName={data?.device?.name || dashboard.devEui.toUpperCase()}
 		/>
+
+		{#if deviceStatus && !sensorFault}
+			<AppNotice tone="warning" title={deviceStatusTitle(deviceStatus)}>
+				<p>{deviceStatusBody(deviceStatus)}</p>
+				{#if deviceStatus.category === 'device' || deviceStatus.category === 'out_of_range'}
+					<p>{m.devices_error_status_detail({ status: deviceStatus.status })}</p>
+				{/if}
+			</AppNotice>
+		{/if}
 
 		<!-- Traffic devices render their own purpose-built hourly chart inside
 		     TrafficDisplay; the generic per-column time series is unreadable for

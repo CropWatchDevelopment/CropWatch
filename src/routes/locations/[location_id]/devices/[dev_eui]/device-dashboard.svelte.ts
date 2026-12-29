@@ -6,6 +6,7 @@ import {
 	type CwToastApi
 } from '@cropwatchdevelopment/cwui';
 import { ApiError, readApiErrorMessage } from '#lib/api/api-error.ts';
+import type { DeviceRepository } from '#lib/api/repositories/devices.repository.ts';
 import type { RelayRepository } from '#lib/api/repositories/relays.repository.ts';
 import type { TelemetryRepository } from '#lib/api/repositories/telemetry.repository.ts';
 import { isRelayTable, isWeatherStation } from '#lib/config/deviceTables.ts';
@@ -16,6 +17,7 @@ import {
 	type RelayVerificationResult,
 	RelayStateManager
 } from '#lib/devices/relay-control.ts';
+import { classifyDeviceStatus } from '#lib/devices/device-status.ts';
 import { type RelayNumber, type RelayTargetState } from '#lib/devices/relay-types.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { PageData } from './$types';
@@ -57,6 +59,7 @@ export interface DeviceDashboardDeps {
 	data: () => DeviceDashboardData;
 	telemetry: TelemetryRepository;
 	relays: RelayRepository;
+	devices: Pick<DeviceRepository, 'getDevice'>;
 	toast: Pick<CwToastApi, 'add'>;
 }
 
@@ -74,12 +77,21 @@ export class DeviceDashboard {
 	readonly #data: () => DeviceDashboardData;
 	readonly #telemetry: TelemetryRepository;
 	readonly #relays: RelayRepository;
+	readonly #devices: DeviceDashboardDeps['devices'];
 	readonly #toast: Pick<CwToastApi, 'add'>;
 
 	#routeStateByKey = $state<Record<string, RouteState>>({});
 	readonly #initializedRouteKeys: Record<string, true> = {};
 	/** The latest reading refetched in the browser, and the route it was fetched for. */
 	#clientLatest = $state<{ routeKey: string; row: TelemetryRow } | null>(null);
+	/**
+	 * `error_status` as re-read in the browser, and the loaded device it replaces
+	 * it for: a navigation or a reload brings a new device, with its own status.
+	 */
+	#clientErrorStatus = $state.raw<{
+		device: DeviceDashboardData['device'];
+		status: string | null;
+	} | null>(null);
 	#relayStateManager: RelayStateManager | null = null;
 	#relayStateManagerKey = '';
 	#unsubscribeRelayState = () => {};
@@ -128,6 +140,14 @@ export class DeviceDashboard {
 		);
 	});
 
+	/** What the device last reported about itself (see `classifyDeviceStatus`). */
+	readonly errorStatus = $derived.by(() => {
+		const { device } = this.#data();
+		return this.#clientErrorStatus && this.#clientErrorStatus.device === device
+			? this.#clientErrorStatus.status
+			: (device?.error_status ?? null);
+	});
+
 	readonly #requestedHistoricalData = $derived(
 		this.#routeStateByKey[this.routeKey]?.requestedHistoricalData ?? null
 	);
@@ -153,6 +173,7 @@ export class DeviceDashboard {
 		this.#data = deps.data;
 		this.#telemetry = deps.telemetry;
 		this.#relays = deps.relays;
+		this.#devices = deps.devices;
 		this.#toast = deps.toast;
 	}
 
@@ -476,9 +497,37 @@ export class DeviceDashboard {
 	}
 
 	async #refreshDisplayedData(): Promise<TelemetryRow | null> {
-		return this.isRelayDevice
+		const { routeKey } = this;
+		const previousAt = readCreatedAt(this.displayLatestData);
+		const row = this.isRelayDevice
 			? await this.#refreshRelayDisplayData()
 			: await this.#fetchLatestData();
+
+		if (
+			row &&
+			this.routeKey === routeKey &&
+			classifyDeviceStatus(this.errorStatus) &&
+			readCreatedAt(row) !== previousAt
+		) {
+			void this.#refreshErrorStatus();
+		}
+		return row;
+	}
+
+	/**
+	 * A new reading usually means a device with a status has recovered, but some
+	 * readings carry a status themselves, so ask rather than assume.
+	 */
+	async #refreshErrorStatus(): Promise<void> {
+		const { device } = this.#data();
+		try {
+			const { error_status } = await this.#devices.getDevice(this.devEui);
+			if (this.#data().device === device) {
+				this.#clientErrorStatus = { device, status: error_status ?? null };
+			}
+		} catch (error) {
+			console.error('Failed to refresh the device status:', error);
+		}
 	}
 
 	/**
