@@ -42,10 +42,16 @@ const STATUS_BY_NAME = new Map(
 const UNNAMED_CODE = /^unknown error code: *(\d+)$/i;
 
 /**
+ * The decoder sends an impossible reading as a bare number. Below this
+ * temperature (°C) that is a probe fault; other numbers may be a temperature or
+ * a humidity, so they stay `unknown`.
+ */
+const COLDEST_REAL_READING = -56;
+
+/**
  * Reads `error_status`, free text that depends on the decoder: the same event
  * can arrive as `brown-out back-off` or as `unknown error code: 14`. Null when
- * the device reports nothing. A bare number (an impossible reading, e.g. `-60`)
- * is `unknown`.
+ * the device reports nothing.
  */
 export function classifyDeviceStatus(raw: unknown): DeviceStatus | null {
 	const status = typeof raw === 'string' ? raw.trim() : '';
@@ -53,5 +59,6 @@ export function classifyDeviceStatus(raw: unknown): DeviceStatus | null {
 
 	const code = UNNAMED_CODE.exec(status)?.[1];
 	const known = code ? KNOWN_STATUSES[Number(code)] : STATUS_BY_NAME.get(status.toLowerCase());
-	return known ?? { category: 'unknown', status };
+	if (known) return known;
+	return { category: Number(status) < COLDEST_REAL_READING ? 'sensor' : 'unknown', status };
 }

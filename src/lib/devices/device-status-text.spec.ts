@@ -13,7 +13,7 @@ describe('device status texts', () => {
 			m.devices_status_out_of_range_body()
 		],
 		['uplink failed', m.devices_status_device_title(), m.devices_status_device_body()],
-		['-60', m.devices_status_unknown_title({ status: '-60' }), m.devices_status_unknown_body()]
+		['-55', m.devices_status_unknown_title({ status: '-55' }), m.devices_status_unknown_body()]
 	])('explains %s', (raw, title, body) => {
 		const status = classifyDeviceStatus(raw)!;
 		expect(deviceStatusTitle(status)).toBe(title);

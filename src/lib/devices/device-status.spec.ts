@@ -31,10 +31,17 @@ describe('classifyDeviceStatus', () => {
 		expect(classifyDeviceStatus(' Unknown error code: 14 ')).toEqual(restarted);
 	});
 
-	it.each(['-55', '-60', '14', 'unknown error code: 99', 'probe disconnected'])(
+	it.each(['-55', '-56', '14', '101.5', 'unknown error code: 99', 'probe disconnected'])(
 		'keeps the raw text of a status it does not know (%s)',
 		(status) => {
 			expect(classifyDeviceStatus(` ${status} `)).toEqual({ category: 'unknown', status });
+		}
+	);
+
+	it.each(['-56.5', '-60'])(
+		'reads an impossibly low temperature (%s) as a probe fault',
+		(status) => {
+			expect(classifyDeviceStatus(` ${status} `)).toEqual({ category: 'sensor', status });
 		}
 	);
 
