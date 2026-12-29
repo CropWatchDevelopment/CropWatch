@@ -371,7 +371,7 @@ describe('device page', () => {
 	it.each([
 		['uplink failed', () => m.devices_status_device_title()],
 		['temperature below range', () => m.devices_status_out_of_range_title()],
-		['-60', () => m.devices_status_unknown_title({ status: '-60' })]
+		['-55', () => m.devices_status_unknown_title({ status: '-55' })]
 	])('names the reported status in the notice (%s)', (status, title) => {
 		render(pageData({ device: device({ error_status: status }) }));
 
