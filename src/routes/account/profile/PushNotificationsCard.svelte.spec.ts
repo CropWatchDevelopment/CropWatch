@@ -21,12 +21,12 @@ vi.mock('$app/env/public', () => ({
 }));
 
 const firebase = vi.hoisted(() => ({ getToken: vi.fn() }));
-vi.mock('firebase/app', () => ({
+vi.mock('@firebase/app', () => ({
 	initializeApp: () => ({ name: 'app' }),
 	getApps: () => [],
 	getApp: () => ({ name: 'app' })
 }));
-vi.mock('firebase/messaging', () => ({
+vi.mock('@firebase/messaging', () => ({
 	getMessaging: () => ({}),
 	getToken: firebase.getToken,
 	onMessage: () => () => undefined

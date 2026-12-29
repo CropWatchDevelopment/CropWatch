@@ -41,15 +41,6 @@ ignore:
           uses it in its install/publish commands; our build never runs them.
         expires: 2027-01-17T00:00:00.000Z
         created: 2026-12-17T09:00:00.000Z
-  SNYK-JS-PROTOBUFJS-23786811:
-    - 'firebase > *':
-        reason: >-
-          No fixed protobufjs release. Reached only via Firestore inside the
-          firebase package; the app imports firebase/app and
-          firebase/messaging only, so Firestore and protobufjs are never
-          bundled or run.
-        expires: 2027-01-17T00:00:00.000Z
-        created: 2026-12-17T09:00:00.000Z
 patch: {}
 # Snyk Code skips test code: the e2e harness talks to a local mock server with
 # a fake login and fake reCAPTCHA keys (capture-pwa-screenshots.mjs signs in
