@@ -296,7 +296,7 @@ describe('SoilDisplay', () => {
 		await expect.poll(() => tableRows(target).length).toBe(1);
 		expect(tableRows(target)).toEqual([
 			[
-				new Date('').toLocaleString(),
+				new Date('').toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', null).display,
 				formatSensorMeasurement('moisture', 12).display,
 				formatSensorMeasurement('ec', null).display
@@ -370,13 +370,13 @@ describe('SoilDisplay', () => {
 		// Newest first, like the history.
 		expect(tableRows(target)).toEqual([
 			[
-				new Date('2026-10-21T03:00:00.000Z').toLocaleString(),
+				new Date('2026-10-21T03:00:00.000Z').toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 18.5, FAHRENHEIT).display,
 				formatSensorMeasurement('moisture', 31.2, FAHRENHEIT).display,
 				formatSensorMeasurement('ec', 1.234, FAHRENHEIT, { maximumFractionDigits: 2 }).display
 			],
 			[
-				new Date('2026-10-21T02:00:00.000Z').toLocaleString(),
+				new Date('2026-10-21T02:00:00.000Z').toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 17, FAHRENHEIT).display,
 				formatSensorMeasurement('moisture', null, FAHRENHEIT).display,
 				formatSensorMeasurement('ec', 1.1, FAHRENHEIT, { maximumFractionDigits: 2 }).display
@@ -387,7 +387,9 @@ describe('SoilDisplay', () => {
 		search.value = '6.8';
 		search.dispatchEvent(new Event('input', { bubbles: true }));
 		await expect.poll(() => target.querySelectorAll('.cw-data-table tbody tr').length).toBe(1);
-		expect(tableRows(target)[0][0]).toBe(new Date('2026-10-21T03:00:00.000Z').toLocaleString());
+		expect(tableRows(target)[0][0]).toBe(
+			new Date('2026-10-21T03:00:00.000Z').toLocaleString('ja-JP')
+		);
 	});
 
 	it('fills the air quality, VPD, PPFD and DLI panels and their columns for a board that reports them', async () => {
@@ -459,7 +461,7 @@ describe('SoilDisplay', () => {
 
 		await expect
 			.poll(() => tableRows(target).map((row) => row[0]))
-			.toEqual([new Date('2026-10-22T03:00:00.000Z').toLocaleString()]);
+			.toEqual([new Date('2026-10-22T03:00:00.000Z').toLocaleString('ja-JP')]);
 	});
 
 	it('says when the selected range has no data, and stays quiet while loading', () => {

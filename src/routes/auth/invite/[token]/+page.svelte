@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import '../../login/style.css';
 	import { applyAction, enhance } from '$app/forms';
 	import { goto } from '$app/navigation';
@@ -63,7 +64,7 @@
 				{/if}
 				<div class="invite-details__row">
 					<dt>{m.invite_expires()}</dt>
-					<dd>{new Date(data.preview.expires_at).toLocaleDateString()}</dd>
+					<dd>{new Date(data.preview.expires_at).toLocaleDateString(getIntlLocale())}</dd>
 				</div>
 			</dl>
 

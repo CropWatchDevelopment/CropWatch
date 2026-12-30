@@ -75,7 +75,7 @@ const updatedDocuments = () =>
 		item.querySelector('.updated-doc-date')?.textContent?.trim()
 	]);
 const updatedOn = (effectiveAt: string) =>
-	m.legal_reaccept_updated_on({ date: new Date(effectiveAt).toLocaleDateString() });
+	m.legal_reaccept_updated_on({ date: new Date(effectiveAt).toLocaleDateString('ja-JP') });
 
 function agree(consent: Consent) {
 	const link = byId<HTMLAnchorElement>(`create-account-consent-${consent}-link`);

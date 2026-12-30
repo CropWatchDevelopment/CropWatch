@@ -532,7 +532,7 @@ describe('management users page: guests', () => {
 		expect(gus?.querySelector('.management-list__main')?.textContent).toContain('gus@example.com');
 		expect(gus?.textContent).toContain(
 			m.organization_guest_until({
-				date: new Date('2026-12-31T00:00:00.000Z').toLocaleDateString()
+				date: new Date('2026-12-31T00:00:00.000Z').toLocaleDateString('ja-JP')
 			})
 		);
 		expect(labelsIn(gus)).toEqual([m.management_suspend(), m.action_remove()]);
@@ -591,7 +591,7 @@ describe('management users page: invites', () => {
 			rows[0].querySelector('.management-list__meta')?.textContent?.replace(/\s+/g, ' ').trim()
 		).toBe(
 			`${orgRoleLabel('member')} · ${m.management_invite_expires({
-				date: new Date('2026-11-01T00:00:00.000Z').toLocaleDateString()
+				date: new Date('2026-11-01T00:00:00.000Z').toLocaleDateString('ja-JP')
 			})}`
 		);
 		expect(rows[1].textContent).toContain('manager@example.com');

@@ -5,6 +5,7 @@
   and a sortable data table.
 -->
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { CwCard, CwDataTable, type CwColumnDef } from '@cropwatchdevelopment/cwui';
 	import { cwDataTableLabels } from '#lib/i18n/cwuiLabels.ts';
 	import type { DeviceDisplayProps } from '#lib/interfaces/deviceDisplay.ts';
@@ -126,7 +127,7 @@
 			>
 				{#snippet cell(row: WaterRow, col: CwColumnDef<WaterRow>, defaultValue: string)}
 					{#if col.key === 'created_at'}
-						{new Date(row.created_at).toLocaleString()}
+						{new Date(row.created_at).toLocaleString(getIntlLocale())}
 					{:else if col.key === 'temperature_c'}
 						{formatSensorMeasurement('temperature_c', row.temperature_c, app.preferences).display}
 					{:else if col.key === 'depth_cm'}

@@ -96,7 +96,7 @@
 			recipientSummary: summarizeRecipients(template),
 			cadenceSummary: summarizeCadence(template),
 			createdAtLabel: template.createdAt
-				? new Date(template.createdAt).toLocaleString()
+				? new Date(template.createdAt).toLocaleString(getIntlLocale())
 				: m.common_not_available()
 		};
 	}

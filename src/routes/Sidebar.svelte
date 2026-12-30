@@ -227,7 +227,7 @@
 	{#snippet aboveContent()}
 		<div class="app-sidebar__mobile-utilities lg:hidden">
 			<div class="app-sidebar__mobile-utilities-controls">
-				<LanguageSwitcher compact />
+				<LanguageSwitcher size="sm" />
 				<CwThemePicker labels={cwThemePickerLabels()} />
 			</div>
 		</div>

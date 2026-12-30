@@ -143,7 +143,7 @@ describe('reports page', () => {
 			'North barn',
 			'ops@example.com',
 			m.reports_new_cadence_weekly(),
-			new Date('2026-10-01T08:00:00.000Z').toLocaleString()
+			new Date('2026-10-01T08:00:00.000Z').toLocaleString('ja-JP')
 		]);
 		expect(groupLabels()).toEqual(['North barn']);
 		expect(rows()[0].querySelector('.cw-chip--success')?.textContent?.trim()).toBe(

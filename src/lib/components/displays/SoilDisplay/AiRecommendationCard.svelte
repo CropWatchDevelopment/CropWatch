@@ -40,7 +40,8 @@
 		invalid: m.devices_ai_report_state_invalid
 	};
 
-	let english = $derived(getUiLocale() === 'en');
+	// The API writes these reports in English and Japanese.
+	let english = $derived(getUiLocale() !== 'ja');
 	let listSeparator = $derived(english ? ', ' : '、');
 	let titleColon = $derived(english ? ':' : '：');
 	let averagePrefix = $derived(`${english ? '; ' : '、'}${m.devices_ai_report_average()} `);

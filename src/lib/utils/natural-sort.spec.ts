@@ -71,6 +71,15 @@ describe('naturalSort', () => {
 		expect(sortNames(kanji, { locale: null })).toEqual(['温室', '五反田']);
 	});
 
+	it('sorts accented letters the Spanish and the Vietnamese way', () => {
+		expect(sortNames(['oso', 'ñame', 'nube'], { locale: 'es' })).toEqual(['nube', 'ñame', 'oso']);
+		expect(sortNames(['em', 'đất', 'dưa'], { locale: 'vi-VN,vi;q=0.9' })).toEqual([
+			'dưa',
+			'đất',
+			'em'
+		]);
+	});
+
 	it('sorts descending as the exact reverse', () => {
 		expect(sortNames(SHUFFLED, { direction: 'desc' })).toEqual([...SORTED_JA].reverse());
 	});

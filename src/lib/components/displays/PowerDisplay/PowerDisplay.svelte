@@ -8,6 +8,7 @@
   touching the registry or dispatcher.
 -->
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { CwCard, CwChip, formatCwNumber } from '@cropwatchdevelopment/cwui';
 	import type { DeviceDisplayProps } from '#lib/interfaces/deviceDisplay.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -39,7 +40,10 @@
 			{#each numericColumns as col (col)}
 				<CwCard title={col} subtitle={m.display_latest_reading()} elevated>
 					<p class="kpi-value">
-						{formatCwNumber(latestData[col] as number | null, { decimals: 2 })}
+						{formatCwNumber(latestData[col] as number | null, {
+							decimals: 2,
+							locale: getIntlLocale()
+						})}
 					</p>
 				</CwCard>
 			{/each}

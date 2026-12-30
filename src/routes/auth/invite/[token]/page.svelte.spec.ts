@@ -134,7 +134,7 @@ describe('invite page', () => {
 			[m.invite_role_label(), m.org_role_manager()],
 			[m.invite_email_label(), 'a***@example.com'],
 			[m.invite_invited_by(), 'Kevin Tanaka'],
-			[m.invite_expires(), new Date('2026-11-01T00:00:00Z').toLocaleDateString()]
+			[m.invite_expires(), new Date('2026-11-01T00:00:00Z').toLocaleDateString('ja-JP')]
 		]);
 		expect(notice('danger')).toBeNull();
 	});
@@ -146,7 +146,7 @@ describe('invite page', () => {
 			[m.invite_org_label(), m.common_not_available()],
 			[m.invite_role_label(), m.common_not_available()],
 			[m.invite_email_label(), 'a***@example.com'],
-			[m.invite_expires(), new Date('2026-11-01T00:00:00Z').toLocaleDateString()]
+			[m.invite_expires(), new Date('2026-11-01T00:00:00Z').toLocaleDateString('ja-JP')]
 		]);
 	});
 

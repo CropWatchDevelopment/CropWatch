@@ -157,7 +157,7 @@ describe('rules page', () => {
 			'Freezer A (DEV-A)',
 			`${m.rule_subject_temperature()} > 8`,
 			m.rules_action_type_email(),
-			new Date('2026-10-01T08:00:00.000Z').toLocaleString()
+			new Date('2026-10-01T08:00:00.000Z').toLocaleString('ja-JP')
 		]);
 		expect(groupLabels()).toEqual(['North barn']);
 		expect(document.title).toBe(m.rules_new_page_title());

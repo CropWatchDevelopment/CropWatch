@@ -16,8 +16,8 @@ importers:
   .:
     dependencies:
       '@cropwatchdevelopment/cwui':
-        specifier: 0.1.130
-        version: 0.1.130(svelte@5.59.1(@typescript-eslint/types@8.74.0))
+        specifier: 0.1.131
+        version: 0.1.131(svelte@5.59.1(@typescript-eslint/types@8.74.0))
       '@cropwatchdevelopment/qr-scanner':
         specifier: 0.1.0
         version: 0.1.0
@@ -209,8 +209,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@cropwatchdevelopment/cwui@0.1.130':
-    resolution: {integrity: sha512-1ob74JBejhhWM+zmpMmymnVifs8aJLihj0LCnOOhy1T7b0ydseYRF9MRGaeATeyyFw2UTdCBJkrUATvFWkXkfg==}
+  '@cropwatchdevelopment/cwui@0.1.131':
+    resolution: {integrity: sha512-0uB+7/6VZKRvjQOgKhJ3hgGeZ4INKilLybYJ0pw4zapeiR4ERG6nrHt1rXr8GWcUTHvkz4js+TDK4xmVm/VMtA==}
     peerDependencies:
       svelte: ^5.0.0
 
@@ -2961,7 +2961,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@cropwatchdevelopment/cwui@0.1.130(svelte@5.59.1(@typescript-eslint/types@8.74.0))':
+  '@cropwatchdevelopment/cwui@0.1.131(svelte@5.59.1(@typescript-eslint/types@8.74.0))':
     dependencies:
       svelte: 5.59.1(@typescript-eslint/types@8.74.0)
 

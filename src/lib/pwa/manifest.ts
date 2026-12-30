@@ -1,4 +1,4 @@
-import { getUiLocale } from '#lib/i18n/format.ts';
+import { getIntlLocale, getUiLocale } from '#lib/i18n/format.ts';
 import { m } from '#lib/paraglide/messages.js';
 
 type ManifestIcon = {
@@ -87,9 +87,11 @@ const SCREENSHOTS = [
 	}
 ] as const;
 
-export function buildManifest(basePath = '', locale: 'ja' | 'en' = 'ja'): WebAppManifest {
+export function buildManifest(basePath = '', locale = 'ja'): WebAppManifest {
 	const appRoot = rootPath(basePath);
 	const resolvedLocale = getUiLocale(locale);
+	// Captured in Japanese and English only.
+	const screenshotLocale = resolvedLocale === 'ja' ? 'ja' : 'en';
 	const shortcutIcon: ManifestIcon = {
 		src: withBase(basePath, '/icons/maskable-icon-192x192.png'),
 		sizes: '192x192',
@@ -101,7 +103,7 @@ export function buildManifest(basePath = '', locale: 'ja' | 'en' = 'ja'): WebApp
 		name: m.app_name({}, { locale: resolvedLocale }),
 		short_name: m.app_name({}, { locale: resolvedLocale }),
 		description: m.manifest_description({}, { locale: resolvedLocale }),
-		lang: resolvedLocale === 'en' ? 'en-US' : 'ja-JP',
+		lang: getIntlLocale(resolvedLocale),
 		dir: 'ltr',
 		display: 'standalone',
 		display_override: ['window-controls-overlay', 'standalone', 'minimal-ui', 'browser'],
@@ -163,7 +165,7 @@ export function buildManifest(basePath = '', locale: 'ja' | 'en' = 'ja'): WebApp
 		],
 		// Chrome on Android shows these in its larger install sheet.
 		screenshots: SCREENSHOTS.map(({ name, sizes, form_factor, label }) => ({
-			src: withBase(basePath, `/screenshots/pwa/${resolvedLocale}/${name}.png`),
+			src: withBase(basePath, `/screenshots/pwa/${screenshotLocale}/${name}.png`),
 			sizes,
 			type: 'image/png',
 			form_factor,

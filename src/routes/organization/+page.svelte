@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
@@ -87,7 +88,7 @@
 							{#if guestOrg.expires_at}
 								<span class="org-list__meta">
 									{m.organization_guest_until({
-										date: new Date(guestOrg.expires_at).toLocaleDateString()
+										date: new Date(guestOrg.expires_at).toLocaleDateString(getIntlLocale())
 									})}
 								</span>
 							{/if}

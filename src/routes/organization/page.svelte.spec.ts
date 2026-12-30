@@ -195,7 +195,7 @@ describe('organization page', () => {
 		]);
 		expect(rows[0].querySelector('.org-list__meta')?.textContent?.trim()).toBe(
 			m.organization_guest_until({
-				date: new Date('2026-12-31T00:00:00.000Z').toLocaleDateString()
+				date: new Date('2026-12-31T00:00:00.000Z').toLocaleDateString('ja-JP')
 			})
 		);
 		expect(rows[1].querySelector('.org-list__meta')).toBeNull();

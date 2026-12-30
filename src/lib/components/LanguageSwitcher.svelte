@@ -1,42 +1,33 @@
 <script lang="ts">
-	import { CwSegmentedControl } from '@cropwatchdevelopment/cwui';
-	import { m } from '#lib/paraglide/messages.js';
-	import { getLocale, setLocale } from '#lib/paraglide/runtime.js';
-
-	type SupportedLocale = 'ja' | 'en';
+	import { CwLanguageSwitcher, type CwSize } from '@cropwatchdevelopment/cwui';
+	import { getAppContext } from '#lib/appContext.svelte.ts';
+	import { chooseLanguage } from '#lib/i18n/choose-language.ts';
+	import { LANGUAGE_OPTIONS } from '#lib/i18n/languages.ts';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { getServices } from '#lib/services/context.ts';
 
 	interface Props {
-		compact?: boolean;
+		/** `icon`: only the language sign (文A). */
+		variant?: 'full' | 'icon';
+		size?: CwSize;
+		/** A visible label above the control, as in a form. */
+		label?: string;
 		class?: string;
 	}
 
-	let { compact = false, class: className = '' }: Props = $props();
+	let { variant = 'full', size = 'md', label, class: className = '' }: Props = $props();
 
-	// getLocale() is not reactive: track the choice here so the highlight moves
-	// as soon as a language is picked, not only once setLocale reloads the page.
-	let currentLocale = $state<SupportedLocale>(getLocale().startsWith('en') ? 'en' : 'ja');
-
-	async function selectLocale(locale: SupportedLocale): Promise<void> {
-		if (locale === currentLocale) return;
-		const previous = currentLocale;
-		currentLocale = locale;
-		try {
-			await setLocale(locale);
-		} catch (error) {
-			currentLocale = previous;
-			console.error('Failed to change locale:', error);
-		}
-	}
+	const app = getAppContext();
+	const { account } = getServices();
 </script>
 
-<CwSegmentedControl
-	class={`language-switcher ${compact ? 'language-switcher--compact' : ''} ${className}`}
-	label={m.language_switcher_label()}
-	size={compact ? 'sm' : 'md'}
-	options={[
-		{ label: '日本語', value: 'ja' },
-		{ label: 'English', value: 'en' }
-	]}
-	value={currentLocale}
-	onchange={(locale) => void selectLocale(locale)}
+<CwLanguageSwitcher
+	class={`language-switcher ${className}`}
+	options={LANGUAGE_OPTIONS}
+	locale={getLocale()}
+	{variant}
+	{size}
+	{label}
+	setLocale={(language) => chooseLanguage(language, app.accessToken ? account : undefined)}
+	onerror={(error) => console.error('Failed to change locale:', error)}
 />

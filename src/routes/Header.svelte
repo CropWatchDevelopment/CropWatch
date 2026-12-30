@@ -8,10 +8,16 @@
 	import { CwHeader, CwProfileMenu, type CwSideNavMode } from '@cropwatchdevelopment/cwui';
 	import CROPWATCH_LOGO from '#lib/images/cropwatch_static.svg';
 	import { defaultAppContext, getAppContext } from '#lib/appContext.svelte.ts';
+	import LanguageSwitcher from '#lib/components/LanguageSwitcher.svelte';
+	import { chooseLanguage } from '#lib/i18n/choose-language.ts';
+	import { LANGUAGE_OPTIONS } from '#lib/i18n/languages.ts';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { getServices } from '#lib/services/context.ts';
 	import { buildProfileMenuItems } from './header-menu-items';
 
 	let { mode = $bindable<CwSideNavMode>() } = $props();
 	const app = getAppContext();
+	const { account } = getServices();
 
 	const menuItems = $derived(buildProfileMenuItems(app.orgContext));
 	const profileMenuName = $derived(app.profile?.full_name?.trim() || app.session?.email || '');
@@ -42,11 +48,15 @@
 	{/snippet}
 
 	{#snippet actions()}
+		<LanguageSwitcher variant="icon" />
 		<CwProfileMenu
 			class="app-header__profile-menu"
 			name={profileMenuName}
 			subtitle={profileMenuSubtitle}
 			{menuItems}
+			languages={LANGUAGE_OPTIONS}
+			locale={getLocale()}
+			onlanguage={(language) => chooseLanguage(language, account)}
 			onselect={(event) => {
 				if (event.id === 'logout') {
 					Object.assign(app, defaultAppContext);

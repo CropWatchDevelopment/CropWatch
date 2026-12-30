@@ -7,23 +7,24 @@
  * Order: names starting with a number first, compared by value (2 < 10),
  * including full-width digits (１２) and circled numbers (⑥ ⑪); then Latin
  * letters, then kana (hiragana and katakana together), then kanji (Japanese
- * JIS order, roughly by reading; English UI: Unicode order). Kanji numerals
+ * JIS order, roughly by reading; other UI languages: Unicode order). Kanji numerals
  * (一, 二, 十) stay text: they are as often part of a word or a place name
  * (五反田) as a count. Empty names go last; equal names keep their input order.
  */
 
 export interface NaturalSortOptions {
-	/** 'ja', 'en' or a raw Accept-Language header: English → 'en', anything else → 'ja'. */
+	/** 'ja', 'en', 'es', 'vi' or a raw Accept-Language header: its first language, anything else → 'ja'. */
 	locale?: string | null;
 	direction?: 'asc' | 'desc';
 }
 
-type NaturalSortLocale = 'ja' | 'en';
+type NaturalSortLocale = 'ja' | 'en' | 'es' | 'vi';
 
 const collators = new Map<NaturalSortLocale, Intl.Collator>();
 
 function collatorFor(locale: string | null | undefined): Intl.Collator {
-	const resolved: NaturalSortLocale = /^\s*en\b/i.test(locale ?? '') ? 'en' : 'ja';
+	const [, wanted = 'ja'] = /^\s*(en|es|vi)\b/i.exec(locale ?? '') ?? [];
+	const resolved = wanted.toLowerCase() as NaturalSortLocale;
 	let collator = collators.get(resolved);
 	if (!collator) {
 		collator = new Intl.Collator(resolved, { numeric: true });

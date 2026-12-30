@@ -43,6 +43,8 @@ describe('getUiLocale', () => {
 		expect(getUiLocale('en')).toBe('en');
 		expect(getUiLocale('en-GB' as Locale)).toBe('en');
 		expect(getUiLocale('ja')).toBe('ja');
+		expect(getUiLocale('es')).toBe('es');
+		expect(getUiLocale('vi-VN')).toBe('vi');
 		expect(getUiLocale('fr' as Locale)).toBe('ja');
 	});
 
@@ -58,6 +60,8 @@ describe('getIntlLocale', () => {
 	it('picks the regional Intl locale for the UI language', () => {
 		expect(getIntlLocale('en')).toBe('en-US');
 		expect(getIntlLocale('ja')).toBe('ja-JP');
+		expect(getIntlLocale('es')).toBe('es-MX');
+		expect(getIntlLocale('vi')).toBe('vi-VN');
 	});
 
 	it('follows the active Paraglide locale by default', () => {

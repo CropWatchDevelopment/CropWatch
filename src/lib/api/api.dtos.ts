@@ -136,6 +136,8 @@ export interface PreferencesDto {
 	co2_unit: string | null;
 	date_format: string | null;
 	time_format: string | null;
+	/** Missing from an API older than this app. */
+	language?: string | null;
 	created_at?: string;
 	updated_at?: string;
 }
@@ -156,6 +158,7 @@ export interface UpdatePreferencesRequest {
 	co2_unit?: string | null;
 	date_format?: string | null;
 	time_format?: string | null;
+	language?: string | null;
 }
 
 export type DeviceOwnerDto = CwDeviceOwner;

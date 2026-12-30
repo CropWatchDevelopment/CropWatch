@@ -95,14 +95,12 @@ describe('auth layout', () => {
 		expect(scroller.scrollHeight).toBe(600);
 	});
 
-	it('offers the compact language switcher', () => {
+	it('keeps the language sign in the corner', () => {
 		render();
 
 		const switcher = document.querySelector('.auth-locale-switcher > .language-switcher');
-		expect(switcher?.classList.contains('language-switcher--compact')).toBe(true);
-		expect(
-			[...(switcher?.querySelectorAll('button') ?? [])].map((b) => b.textContent?.trim())
-		).toEqual(['日本語', 'English']);
+		expect(switcher?.querySelector('.cw-language-icon')).not.toBeNull();
+		expect(switcher?.querySelectorAll('button')).toHaveLength(1);
 	});
 
 	it('draws 28 decorative particles, hidden from assistive technology', () => {
