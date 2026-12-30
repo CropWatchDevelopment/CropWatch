@@ -2,7 +2,6 @@ import { fail } from '@sveltejs/kit';
 import type { UpdatePreferencesRequest } from '#lib/api/api.dtos.ts';
 import { apiErrorMessage, apiErrorStatus } from '#lib/api/api-error.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { getLocale } from '#lib/paraglide/runtime.js';
 import {
 	getTemperatureUnitOptions,
 	getWeightUnitOptions,
@@ -21,10 +20,7 @@ import {
 } from '#lib/units/index.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-type SupportedLocale = 'ja' | 'en';
-
 type PreferenceDraft = {
-	language: SupportedLocale;
 	theme: 'dark' | 'light' | 'system';
 	temperatureUnit: string;
 	weightUnit: string;
@@ -44,8 +40,7 @@ type PreferenceDraft = {
 
 const readString = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
-const createDefaultPreferences = (locale: string): PreferenceDraft => ({
-	language: locale.startsWith('en') ? 'en' : 'ja',
+const DEFAULT_PREFERENCES: PreferenceDraft = {
 	theme: 'system',
 	temperatureUnit: 'celsius',
 	weightUnit: 'kg',
@@ -63,12 +58,11 @@ const createDefaultPreferences = (locale: string): PreferenceDraft => ({
 	areaUnit: 'hectares',
 	dateFormat: 'yyyy_mm_dd',
 	timeFormat: '24h'
-});
+};
 
 export const load: PageServerLoad = async ({ parent, locals }) => {
 	const { authToken, session } = await parent();
-	const locale = getLocale();
-	const defaults = createDefaultPreferences(locale);
+	const defaults = DEFAULT_PREFERENCES;
 
 	let preferences = defaults;
 	if (authToken) {

@@ -314,21 +314,21 @@ describe('AirDisplay telemetry table', () => {
 		]);
 		expect(tableRows().map(cells)).toEqual([
 			[
-				new Date(NEWEST).toLocaleString(),
+				new Date(NEWEST).toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 22.5).display,
 				formatSensorMeasurement('humidity', 60).display,
 				formatSensorMeasurement('co2', 0).display,
 				''
 			],
 			[
-				new Date(MIDDLE).toLocaleString(),
+				new Date(MIDDLE).toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 21).display,
 				formatSensorMeasurement('humidity', 58).display,
 				formatSensorMeasurement('co2', 640).display,
 				''
 			],
 			[
-				new Date(OLDEST).toLocaleString(),
+				new Date(OLDEST).toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 20).display,
 				formatSensorMeasurement('humidity', 55).display,
 				formatSensorMeasurement('co2', 0).display,
@@ -415,7 +415,7 @@ describe('AirDisplay telemetry table', () => {
 		search.value = '19.00';
 		search.dispatchEvent(new Event('input', { bubbles: true }));
 		await expect.poll(() => tableRows().length).toBe(1);
-		expect(cells(tableRows()[0])[0]).toBe(new Date(OLDEST).toLocaleString());
+		expect(cells(tableRows()[0])[0]).toBe(new Date(OLDEST).toLocaleString('ja-JP'));
 	});
 
 	it('saves the note of a reading without a device id under the displayed device', async () => {
@@ -449,7 +449,7 @@ describe('AirDisplay telemetry table', () => {
 		search.value = '58.00';
 		search.dispatchEvent(new Event('input', { bubbles: true }));
 		await expect.poll(() => tableRows().length).toBe(1);
-		expect(cells(tableRows()[0])[0]).toBe(new Date(MIDDLE).toLocaleString());
+		expect(cells(tableRows()[0])[0]).toBe(new Date(MIDDLE).toLocaleString('ja-JP'));
 
 		search.value = '640';
 		search.dispatchEvent(new Event('input', { bubbles: true }));

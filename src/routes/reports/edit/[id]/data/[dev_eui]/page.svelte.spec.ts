@@ -82,7 +82,7 @@ const cells = (row: HTMLTableRowElement) =>
 	[...row.querySelectorAll('td:not(.cw-data-table__td--actions)')].map((td) =>
 		td.textContent?.trim()
 	);
-const timeOf = (createdAt: string) => new Date(createdAt).toLocaleString();
+const timeOf = (createdAt: string) => new Date(createdAt).toLocaleString('ja-JP');
 const rowAt = (createdAt: string) => rows().find((row) => cells(row)[0] === timeOf(createdAt))!;
 const saveButton = () => byId<HTMLButtonElement>('report-edit-data-save-button')!;
 const stagedCount = () =>
@@ -242,7 +242,7 @@ describe('report data edit page — the readings', () => {
 
 		await vi.waitFor(() => expect(rows()).toHaveLength(1));
 		expect(cells(rows()[0])).toEqual([
-			new Date('').toLocaleString(),
+			new Date('').toLocaleString('ja-JP'),
 			formatSensorMeasurement('temperature_c', 0).display,
 			formatSensorMeasurement('humidity', 0).display,
 			formatSensorMeasurement('co2', 0).display,

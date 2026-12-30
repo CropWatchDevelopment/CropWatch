@@ -295,7 +295,7 @@
 		reverse: true,
 		searchText: (row) =>
 			[
-				new Date(row.created_at).toLocaleString(),
+				new Date(row.created_at).toLocaleString(getIntlLocale()),
 				row.temperature_c.toFixed(2),
 				row.humidity.toFixed(2),
 				// Only searchable when the column is shown — otherwise every row of
@@ -412,7 +412,7 @@
 					{#snippet cell(row: AirRow, col: CwColumnDef<AirRow>)}
 						<div class="text-xl">
 							{#if col.key === 'created_at'}
-								{new Date(row.created_at).toLocaleString()}
+								{new Date(row.created_at).toLocaleString(getIntlLocale())}
 							{:else if col.key === 'temperature_c'}
 								{formatSensorMeasurement('temperature_c', row.temperature_c, app.preferences)
 									.display}

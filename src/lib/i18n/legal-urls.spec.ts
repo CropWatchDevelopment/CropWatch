@@ -35,6 +35,9 @@ describe('legalDocumentUrl', () => {
 	});
 
 	it('treats a regional English locale as English', () => {
+		// Not translated yet: Spanish and Vietnamese get the Japanese documents.
+		expect(legalDocumentUrl('eula', 'es')).toBe('https://cropwatch.co.jp/legal/EULA');
+		expect(legalDocumentUrl('eula', 'vi')).toBe('https://cropwatch.co.jp/legal/EULA');
 		expect(legalDocumentUrl('eula', 'en-US' as Locale)).toBe('https://cropwatch.io/legal/EULA');
 	});
 

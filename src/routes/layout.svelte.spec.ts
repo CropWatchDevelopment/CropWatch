@@ -8,7 +8,14 @@ import { m } from '#lib/paraglide/messages.js';
 import { createFakeFetch, jsonResponse } from '#lib/testing/http.ts';
 import { renderWithServices } from '#lib/testing/render.ts';
 import { APPLE_SPLASH_LINKS } from '#lib/pwa/apple-splash.ts';
+import { setLocale } from '#lib/paraglide/runtime.js';
 import RootLayout from './+layout.svelte';
+
+// A real setLocale reloads the page.
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/paraglide/runtime.js')>()),
+	setLocale: vi.fn()
+}));
 
 // --- Boundaries --------------------------------------------------------------
 // The browser services are real (the layout is their composition root); only
@@ -140,11 +147,29 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	vi.mocked(setLocale).mockReset();
 	view?.unmount();
 	view = null;
 	vi.unstubAllGlobals();
 	vi.clearAllMocks();
 	push.onMessage = null;
+});
+
+describe('root layout language', () => {
+	it("switches to the account's language after signing in", async () => {
+		const data = signedInData();
+		setPage('/locations', {
+			...data,
+			preferences: { ...PREFERENCES, language: 'vi' }
+		});
+		render();
+		await vi.waitFor(() => expect(setLocale).toHaveBeenCalledExactlyOnceWith('vi'));
+	});
+
+	it('leaves the language alone without one in the account', () => {
+		render();
+		expect(setLocale).not.toHaveBeenCalled();
+	});
 });
 
 describe('root layout app context', () => {
@@ -466,7 +491,9 @@ describe('root layout shell', () => {
 		]);
 		expect(links).toEqual([
 			['ja', '/locations'],
-			['en', '/en/locations']
+			['en', '/en/locations'],
+			['es', '/es/locations'],
+			['vi', '/vi/locations']
 		]);
 	});
 });

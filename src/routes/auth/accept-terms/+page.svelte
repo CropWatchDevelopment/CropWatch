@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import '../login/style.css';
 	import logo from '#lib/images/cropwatch_static.svg';
 	import { goto } from '$app/navigation';
@@ -49,7 +50,7 @@
 					<span class="updated-doc-name">{DOC_LABELS[doc.kind]()}</span>
 					<span class="updated-doc-date">
 						{m.legal_reaccept_updated_on({
-							date: new Date(doc.effective_at).toLocaleDateString()
+							date: new Date(doc.effective_at).toLocaleDateString(getIntlLocale())
 						})}
 					</span>
 				</li>

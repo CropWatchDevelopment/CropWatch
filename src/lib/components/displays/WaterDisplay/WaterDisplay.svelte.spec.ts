@@ -125,7 +125,7 @@ describe('WaterDisplay', () => {
 		// Newest first, like the history; an unreadable value counts as 0.
 		expect(tableRows(target)).toEqual([
 			[
-				new Date('2026-10-21T03:00:00.000Z').toLocaleString(),
+				new Date('2026-10-21T03:00:00.000Z').toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 18.25, FAHRENHEIT).display,
 				formatSensorMeasurement('deapth_cm', 42.37, FAHRENHEIT, { maximumFractionDigits: 1 })
 					.display,
@@ -134,7 +134,7 @@ describe('WaterDisplay', () => {
 				'97'
 			],
 			[
-				new Date('2026-10-21T02:00:00.000Z').toLocaleString(),
+				new Date('2026-10-21T02:00:00.000Z').toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 0, FAHRENHEIT).display,
 				formatSensorMeasurement('deapth_cm', 40, FAHRENHEIT, { maximumFractionDigits: 1 }).display,
 				formatSensorMeasurement('pressure', 1012, FAHRENHEIT, { maximumFractionDigits: 1 }).display,
@@ -166,7 +166,7 @@ describe('WaterDisplay', () => {
 		await expect.poll(() => target.querySelectorAll('tbody tr').length).toBe(1);
 		expect(tableRows(target)).toEqual([
 			[
-				new Date('').toLocaleString(),
+				new Date('').toLocaleString('ja-JP'),
 				formatSensorMeasurement('temperature_c', 17).display,
 				formatSensorMeasurement('deapth_cm', 0, undefined, { maximumFractionDigits: 1 }).display,
 				formatSensorMeasurement('pressure', 0, undefined, { maximumFractionDigits: 1 }).display,

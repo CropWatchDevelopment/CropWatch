@@ -5,6 +5,7 @@
  */
 import type { CwTone } from '@cropwatchdevelopment/cwui';
 import { formatCwNumber } from '@cropwatchdevelopment/cwui';
+import { formatNumber, getIntlLocale } from '#lib/i18n/format.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { isRecord, readNumber, readString, shiftDayKey, toDayKey } from './traffic-data';
 
@@ -109,7 +110,7 @@ function buildWeatherDaySummary(
 	const descriptor = describeWeatherCode(weatherCode);
 	const temperatureLabel =
 		temperatureHighC !== null || temperatureLowC !== null
-			? `${formatCwNumber(temperatureHighC, { decimals: 0 })}° / ${formatCwNumber(temperatureLowC, { decimals: 0 })}°C`
+			? `${formatCwNumber(temperatureHighC, { decimals: 0, locale: getIntlLocale() })}° / ${formatCwNumber(temperatureLowC, { decimals: 0, locale: getIntlLocale() })}°C`
 			: null;
 
 	const summaryParts = [descriptor.description];
@@ -118,11 +119,17 @@ function buildWeatherDaySummary(
 	}
 
 	if (precipitationMm !== null) {
-		summaryParts.push(m.traffic_precip_summary({ value: precipitationMm.toFixed(1) }));
+		summaryParts.push(
+			m.traffic_precip_summary({
+				value: formatNumber(precipitationMm, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+			})
+		);
 	}
 
 	if (windSpeedKmh !== null) {
-		summaryParts.push(m.traffic_wind_summary({ value: windSpeedKmh.toFixed(0) }));
+		summaryParts.push(
+			m.traffic_wind_summary({ value: formatNumber(windSpeedKmh, { maximumFractionDigits: 0 }) })
+		);
 	}
 
 	return {

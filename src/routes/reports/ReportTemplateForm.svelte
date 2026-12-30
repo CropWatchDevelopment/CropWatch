@@ -20,7 +20,7 @@
 	} from '@cropwatchdevelopment/cwui';
 	import type { CwAlertPointsValue } from '@cropwatchdevelopment/cwui';
 	import { m } from '#lib/paraglide/messages.js';
-	import { getUiLocale } from '#lib/i18n/format.ts';
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { cwDropdownLabels, cwMultiSelectLabels } from '#lib/i18n/cwuiLabels.ts';
 	import ReportCadenceSection from './ReportCadenceSection.svelte';
 	import ReportProcessingSchedulesSection from './ReportProcessingSchedulesSection.svelte';
@@ -385,7 +385,7 @@
 		<CwAlertLevels
 			id="report-form-alert-levels"
 			bind:value={alertPointsValue}
-			locale={getUiLocale()}
+			locale={getIntlLocale()}
 		/>
 	</AppFormStack>
 </CwCard>

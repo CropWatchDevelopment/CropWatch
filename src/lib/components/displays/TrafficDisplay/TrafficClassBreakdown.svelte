@@ -51,7 +51,12 @@
 						></div>
 					</div>
 					<span class="traffic-breakdown__share">
-						{m.traffic_share_of_total({ value: row.share.toFixed(row.share >= 10 ? 0 : 1) })}
+						{m.traffic_share_of_total({
+							value: formatNumber(row.share, {
+								minimumFractionDigits: row.share >= 10 ? 0 : 1,
+								maximumFractionDigits: row.share >= 10 ? 0 : 1
+							})
+						})}
 					</span>
 				</div>
 			</div>

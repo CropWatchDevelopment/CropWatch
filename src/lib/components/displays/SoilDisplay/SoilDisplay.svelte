@@ -398,7 +398,7 @@
 				>
 					{#snippet cell(row: SoilRow, col: CwColumnDef<SoilRow>)}
 						{#if col.key === 'created_at'}
-							{new Date(row.created_at).toLocaleString()}
+							{new Date(row.created_at).toLocaleString(getIntlLocale())}
 						{:else}
 							{formatSensorMeasurement(col.key, row[col.key as SoilField], app.preferences).display}
 						{/if}

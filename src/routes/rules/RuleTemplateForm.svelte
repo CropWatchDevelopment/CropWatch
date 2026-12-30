@@ -35,7 +35,7 @@
 		RESEND_TIMES_MIN,
 		canBeRepeated
 	} from './rule-resend.ts';
-	import { getIntlLocale, getUiLocale } from '#lib/i18n/format.ts';
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { ruleResetHelpUrl } from '#lib/i18n/help-urls.ts';
 	import { getRuleSubjectUnit, isTemperatureSubject, ruleSubjectName } from '#lib/i18n/options.ts';
 	import { formatRuleInstant } from './rule-status.ts';
@@ -318,7 +318,7 @@
 						temperature={isTemperatureSubject(group.subject)}
 						unit={getRuleSubjectUnit(group.subject)}
 						helpHref={ruleResetHelpUrl()}
-						locale={getUiLocale()}
+						locale={getIntlLocale()}
 						reading={subjectSelect}
 					/>
 					{#if notEqualNotice}

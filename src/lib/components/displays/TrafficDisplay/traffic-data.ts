@@ -232,7 +232,9 @@ export function formatDay(value: Date): string {
 }
 
 export function formatMeasurement(value: number | null, suffix: string, digits = 0): string {
-	return value === null ? `-- ${suffix}` : `${value.toFixed(digits)} ${suffix}`;
+	return value === null
+		? `-- ${suffix}`
+		: `${formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${suffix}`;
 }
 
 export function formatTrafficValue(value: unknown): string {

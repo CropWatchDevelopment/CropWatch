@@ -6,7 +6,14 @@ import type { IJWT } from '#lib/interfaces/jwt.interface.ts';
 import type { Profile } from '#lib/interfaces/profile.interface.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { renderWithServices } from '#lib/testing/render.ts';
+import { setLocale } from '#lib/paraglide/runtime.js';
 import Header from './Header.svelte';
+
+// A real setLocale reloads the page.
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/paraglide/runtime.js')>()),
+	setLocale: vi.fn()
+}));
 
 const { goto, appPage } = vi.hoisted(() => ({
 	goto: vi.fn(),
@@ -78,8 +85,11 @@ async function openMenu() {
 	await expect.poll(() => document.querySelectorAll('[role="menuitem"]').length).toBeGreaterThan(0);
 }
 
+/** The entries below the language row. */
 const menuLabels = () =>
-	[...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim());
+	[...document.querySelectorAll('[role="menuitem"]:not([aria-expanded])')].map((item) =>
+		item.textContent?.trim()
+	);
 
 async function choose(label: string) {
 	await openMenu();
@@ -187,6 +197,36 @@ describe('Header profile menu', () => {
 		expect(app.accessToken).toBeUndefined();
 		expect(app.profile).toBeUndefined();
 		expect(app.orgContext).toBeUndefined();
+	});
+});
+
+describe('Header language', () => {
+	it('is on the first row of the menu, and saves the pick with the account', async () => {
+		const { services } = render();
+		await openMenu();
+		const row = document.querySelector<HTMLButtonElement>('[role="menuitem"]')!;
+		expect(row.querySelector('.cw-language-icon')).not.toBeNull();
+		expect(row.textContent).toContain('日本語');
+
+		row.click();
+		flushSync();
+		const options = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+		expect(options.map((option) => option.textContent?.trim())).toEqual([
+			'日本語',
+			'English',
+			'Español',
+			'Tiếng Việt'
+		]);
+		options[2].click();
+
+		await vi.waitFor(() => expect(setLocale).toHaveBeenCalledWith('es'));
+		expect(services.account.updatePreferences).toHaveBeenCalledWith({ language: 'es' });
+		localStorage.clear();
+	});
+
+	it('is also one tap away, as an icon beside the menu', () => {
+		render();
+		expect(document.querySelector('.cw-language-switcher--icon .cw-language-icon')).not.toBeNull();
 	});
 });
 
