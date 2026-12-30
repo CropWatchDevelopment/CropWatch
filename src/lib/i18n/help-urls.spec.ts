@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { knowledgeBaseUrl, ruleResetHelpUrl } from './help-urls';
 
 describe('knowledgeBaseUrl', () => {
+	it('opens the English articles for a language the knowledge base does not have yet', () => {
+		expect(knowledgeBaseUrl('software/x', undefined, 'es')).toBe(
+			'https://kb.cropwatch.io/en/software/x'
+		);
+		expect(knowledgeBaseUrl('software/x', undefined, 'vi')).toBe(
+			'https://kb.cropwatch.io/en/software/x'
+		);
+	});
+
 	it('links to the article in the language of the UI', () => {
 		expect(knowledgeBaseUrl('software/setting-up-alert-rules', undefined, 'en')).toBe(
 			'https://kb.cropwatch.io/en/software/setting-up-alert-rules'

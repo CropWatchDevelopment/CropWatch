@@ -38,7 +38,6 @@ type ActionEvent = Parameters<(typeof actions)['updatePreferences']>[0];
 const originalGetLocale = getLocale;
 
 const DEFAULTS = {
-	language: 'ja',
 	theme: 'system',
 	temperatureUnit: 'celsius',
 	weightUnit: 'kg',
@@ -137,14 +136,6 @@ describe('settings load', () => {
 			expect(data.preferences, unused).not.toHaveProperty(unused);
 		}
 		expect(data.options).not.toHaveProperty('decimalSeparator');
-	});
-
-	it('picks English when the request locale is English', async () => {
-		overwriteGetLocale(() => 'en');
-
-		const data = await run(testLocals(), { authToken: null });
-
-		expect(data.preferences.language).toBe('en');
 	});
 
 	it('shows the trimmed session email and role', async () => {

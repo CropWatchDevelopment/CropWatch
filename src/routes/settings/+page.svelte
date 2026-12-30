@@ -2,7 +2,6 @@
 	import { applyAction, enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { AppActionRow, AppFormStack, AppPage } from '#lib/components/layout/index.ts';
-	import { setLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cwDropdownLabels, cwThemePickerLabels } from '#lib/i18n/cwuiLabels.ts';
 	import {
@@ -46,13 +45,8 @@
 				: m.settings_theme_system()
 	);
 
-	async function resetForm() {
+	function resetForm() {
 		preferences = { ...data.preferences };
-		try {
-			await setLocale(preferences.language);
-		} catch (error) {
-			console.error('Failed to reset locale:', error);
-		}
 	}
 </script>
 
@@ -90,7 +84,7 @@
 			>
 				<AppFormStack padded>
 					<div class="field-grid field-grid--two">
-						<LanguageSwitcher compact class="mr-3" />
+						<LanguageSwitcher label={m.language_switcher_label()} />
 
 						<CwDropdown
 							labels={cwDropdownLabels()}

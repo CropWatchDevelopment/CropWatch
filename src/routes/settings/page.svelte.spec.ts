@@ -2,7 +2,6 @@ import type { ActionResult, SubmitFunction } from '$app/forms';
 import { flushSync } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { m } from '#lib/paraglide/messages.js';
-import { overwriteSetLocale, setLocale } from '#lib/paraglide/runtime.js';
 import { renderWithServices } from '#lib/testing/render.ts';
 import {
 	getAreaUnitOptions,
@@ -50,11 +49,8 @@ vi.mock('$app/forms', () => ({ enhance: forms.enhance, applyAction: forms.applyA
 
 // The theme picker keeps its choice here and would override the saved theme.
 const THEME_STORAGE_KEY = 'cwui-theme';
-const originalSetLocale = setLocale;
-const changeLocale = vi.fn();
 
 const PREFERENCES = {
-	language: 'ja' as const,
 	theme: 'dark' as 'dark' | 'light' | 'system',
 	temperatureUnit: 'celsius',
 	weightUnit: 'kg',
@@ -188,14 +184,11 @@ async function submit(result?: ActionResult) {
 
 beforeEach(() => {
 	localStorage.removeItem(THEME_STORAGE_KEY);
-	overwriteSetLocale(changeLocale);
 });
 
 afterEach(() => {
 	view?.unmount();
 	view = null;
-	overwriteSetLocale(originalSetLocale);
-	changeLocale.mockReset();
 	refreshAll.mockReset();
 	forms.applyAction.mockClear();
 	localStorage.removeItem(THEME_STORAGE_KEY);
@@ -287,14 +280,13 @@ describe('settings page', () => {
 		expect(saveButton().disabled).toBe(false);
 	});
 
-	it('resets to the saved preferences and language', async () => {
+	it('resets to the saved preferences', async () => {
 		render();
 		choose('settings-co2-select', OPTIONS.co2[1].label);
 		choose('settings-timezone-select', OPTIONS.timezone[0].label);
 		expect(chips()).toEqual([m.settings_theme_dark(), 'Pacific/Pago_Pago']);
 
 		resetButton().click();
-		await vi.waitFor(() => expect(changeLocale).toHaveBeenCalledWith('ja'));
 		flushSync();
 
 		expect(field('co2Unit')?.value).toBe('ppm');
@@ -302,22 +294,6 @@ describe('settings page', () => {
 		expect(chips()).toEqual([m.settings_theme_dark(), 'Asia/Tokyo']);
 		expect(saveButton().disabled).toBe(true);
 		expect(resetButton().disabled).toBe(true);
-	});
-
-	it('still resets the form when the language cannot be restored', async () => {
-		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-		const failure = new Error('locale unavailable');
-		changeLocale.mockRejectedValue(failure);
-		render();
-		choose('settings-weight-select', OPTIONS.weight[1].label);
-
-		resetButton().click();
-
-		await vi.waitFor(() =>
-			expect(consoleError).toHaveBeenCalledWith('Failed to reset locale:', failure)
-		);
-		flushSync();
-		expect(field('weightUnit')?.value).toBe('kg');
 	});
 
 	it('saves through the form action, then reloads the preferences', async () => {

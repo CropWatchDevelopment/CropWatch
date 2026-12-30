@@ -8,7 +8,10 @@ import { getUiLocale } from './format';
 // to the Vercel project that serves the site, so its certificate is not renewed.
 const LEGAL_SITE_ORIGIN = {
 	en: 'https://cropwatch.io',
-	ja: 'https://cropwatch.co.jp'
+	ja: 'https://cropwatch.co.jp',
+	// Not translated yet: these languages get the Japanese documents for now.
+	es: 'https://cropwatch.co.jp',
+	vi: 'https://cropwatch.co.jp'
 } as const;
 
 const LEGAL_DOCUMENT_PATH: Record<LegalDocumentKind, string> = {

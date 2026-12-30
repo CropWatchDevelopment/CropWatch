@@ -196,9 +196,7 @@ describe('Sidebar navigation', () => {
 		render();
 
 		await expect
-			.poll(() =>
-				document.querySelector('.app-sidebar__mobile-utilities .language-switcher--compact')
-			)
+			.poll(() => document.querySelector('.app-sidebar__mobile-utilities .language-switcher'))
 			.not.toBeNull();
 	});
 });

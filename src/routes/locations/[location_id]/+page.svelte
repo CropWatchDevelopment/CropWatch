@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatNumber } from '#lib/i18n/format.ts';
 	import Icon from '#lib/components/Icon.svelte';
 	import { AppPage } from '#lib/components/layout/index.ts';
 	import {
@@ -617,7 +618,9 @@
 						{healthLabel[live.health]()}
 					</span>
 				{:else if col.key === 'temperature'}
-					{live.temperature != null ? `${live.temperature.toFixed(1)} °C` : '—'}
+					{live.temperature != null
+						? `${formatNumber(live.temperature, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`
+						: '—'}
 				{:else if col.key === 'humidity'}
 					{live.humidity != null ? `${Math.round(live.humidity)} %` : '—'}
 				{:else if col.key === 'co2'}

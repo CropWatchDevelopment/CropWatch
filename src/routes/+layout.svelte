@@ -8,8 +8,10 @@
 		createCwToastContext,
 		CwOfflineOverlay,
 		CwToastContainer,
-		type CwSideNavMode
+		type CwSideNavMode,
+		setCwLocale
 	} from '@cropwatchdevelopment/cwui';
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { cwOfflineOverlayLabels } from '#lib/i18n/cwuiLabels.ts';
 
 	import { goto, invalidate } from '$app/navigation';
@@ -35,12 +37,14 @@
 	} from '#lib/api/api.dtos.ts';
 	import type { IJWT } from '#lib/interfaces/jwt.interface.ts';
 	import type { LayoutProps } from './$types';
+	import { syncLanguage } from '#lib/i18n/choose-language.ts';
 	import Header from './Header.svelte';
 	import type { Profile } from '#lib/interfaces/profile.interface.ts';
 
 	let { children }: LayoutProps = $props();
 
 	const toast = createCwToastContext();
+	setCwLocale(getIntlLocale);
 
 	let mode = $state<CwSideNavMode>('open');
 	let isAuthRoute = $derived(page.url.pathname.startsWith('/auth'));
@@ -122,6 +126,17 @@
 	$effect(() => {
 		void app.session?.exp; // track: re-arm whenever the session (and its expiry) changes
 		sessionWatcher.rearm();
+	});
+
+	// The language is saved with the account: once per signed-in account.
+	let languageSyncedFor: string | null = null;
+
+	$effect(() => {
+		const user = app.session?.sub;
+		const preferences = app.preferences;
+		if (!user || !preferences || languageSyncedFor === user) return;
+		languageSyncedFor = user;
+		void syncLanguage(preferences.language, services.account);
 	});
 
 	// Push notifications: once per app load, after the first authenticated

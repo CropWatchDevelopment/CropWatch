@@ -1,6 +1,6 @@
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { appLanguageOf, intlLocaleOf, type AppLanguage } from './languages';
 
-type UiLocale = 'en' | 'ja';
 type DateLike = Date | string | number;
 
 function toDate(value: DateLike): Date | null {
@@ -8,12 +8,12 @@ function toDate(value: DateLike): Date | null {
 	return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export function getUiLocale(locale = getLocale()): UiLocale {
-	return locale.startsWith('en') ? 'en' : 'ja';
+export function getUiLocale(locale: string = getLocale()): AppLanguage {
+	return appLanguageOf(locale);
 }
 
-export function getIntlLocale(locale = getLocale()): string {
-	return getUiLocale(locale) === 'en' ? 'en-US' : 'ja-JP';
+export function getIntlLocale(locale: string = getLocale()): string {
+	return intlLocaleOf(locale);
 }
 
 export function formatDateTime(

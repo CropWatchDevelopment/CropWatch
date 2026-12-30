@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { enhance } from '$app/forms';
 	import DangerZoneCard from '#lib/components/danger-zone/DangerZoneCard.svelte';
 	import DangerZoneDialog from '#lib/components/danger-zone/DangerZoneDialog.svelte';
@@ -138,7 +139,7 @@
 	canConfirm={confirmMatches && acknowledged}
 	busy={submitting}
 	progress={purgedSoFar > 0
-		? m.devices_delete_progress({ count: purgedSoFar.toLocaleString() })
+		? m.devices_delete_progress({ count: purgedSoFar.toLocaleString(getIntlLocale()) })
 		: null}
 	onConfirm={() => formElement?.requestSubmit()}
 />

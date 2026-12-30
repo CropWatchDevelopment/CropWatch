@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { CwButton, CwDataTable, useCwToast, type CwColumnDef } from '@cropwatchdevelopment/cwui';
 	import { m } from '#lib/paraglide/messages.js';
 	import { AppNotice } from '#lib/components/layout/index.ts';
@@ -205,7 +206,7 @@
 							{#if guest.expires_at}
 								<span class="management-list__meta">
 									{m.organization_guest_until({
-										date: new Date(guest.expires_at).toLocaleDateString()
+										date: new Date(guest.expires_at).toLocaleDateString(getIntlLocale())
 									})}
 								</span>
 							{/if}
@@ -246,7 +247,7 @@
 						<span class="management-list__meta">
 							{orgRoleLabel(invite.role)} ·
 							{m.management_invite_expires({
-								date: new Date(invite.expires_at).toLocaleDateString()
+								date: new Date(invite.expires_at).toLocaleDateString(getIntlLocale())
 							})}
 						</span>
 					</span>

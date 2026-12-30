@@ -4,7 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { m } from '#lib/paraglide/messages.js';
 import { renderWithServices } from '#lib/testing/render.ts';
 import { getRecaptchaStatus, resetRecaptchaFailureState } from '#lib/utils/recaptcha.ts';
+import { setLocale } from '#lib/paraglide/runtime.js';
 import LoginPage from './+page.svelte';
+
+// A real setLocale reloads the page.
+vi.mock('#lib/paraglide/runtime.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/paraglide/runtime.js')>()),
+	setLocale: vi.fn()
+}));
 
 // Boundaries: the SvelteKit runtime (env, page URL, form enhancement) and
 // Google's reCAPTCHA Enterprise API, stubbed on `window` so that its script is
@@ -35,8 +42,8 @@ type EnterpriseApi = NonNullable<NonNullable<Window['grecaptcha']>['enterprise']
 let recaptcha: { ready: Mock<EnterpriseApi['ready']>; execute: Mock<EnterpriseApi['execute']> };
 let view: ReturnType<typeof renderWithServices> | null = null;
 
-function render() {
-	view = renderWithServices(LoginPage);
+function render(askLanguage = false) {
+	view = renderWithServices(LoginPage, { props: { data: { askLanguage } } as never });
 	return view;
 }
 
@@ -356,5 +363,29 @@ describe('login page', () => {
 		expect(cancel).not.toHaveBeenCalled();
 		expect(formData.get('recaptchaToken')).toBe('token-1');
 		expect(recaptcha.execute).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('login page — first visit on a device', () => {
+	it('asks for the language before showing the form', async () => {
+		render(true);
+		const choices = () => [...document.querySelectorAll<HTMLElement>('.cw-language-choice button')];
+		expect(choices().map((choice) => choice.textContent?.trim())).toEqual([
+			'日本語',
+			'English',
+			'Español',
+			'Tiếng Việt'
+		]);
+		expect(byId('login-form')).toBeNull();
+
+		// The page is in Japanese already, so picking it does not reload the page.
+		choices()[0].click();
+		await vi.waitFor(() => expect(setLocale).toHaveBeenCalledWith('ja'));
+		await vi.waitFor(() => {
+			flushSync();
+			expect(byId('login-form')).not.toBeNull();
+		});
+		expect(choices()).toEqual([]);
+		localStorage.clear();
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { getIntlLocale } from '#lib/i18n/format.ts';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
@@ -272,7 +273,7 @@
 				>
 					{#snippet cell(row: DataRow, col: CwColumnDef<DataRow>, defaultValue: string)}
 						{#if col.key === 'created_at'}
-							{new Date(row.created_at).toLocaleString()}
+							{new Date(row.created_at).toLocaleString(getIntlLocale())}
 						{:else if col.key === 'temperature_c'}
 							{formatSensorMeasurement('temperature_c', row.temperature_c, app.preferences).display}
 						{:else if col.key === 'humidity'}
