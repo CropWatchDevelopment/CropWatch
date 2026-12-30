@@ -1,7 +1,7 @@
 ---
 name: Bug
 about: Report something that isn't working as expected
-title: ""
+title: ''
 labels: bug
 ---
 
@@ -9,11 +9,11 @@ labels: bug
 
 ## Steps to reproduce
 
-1. 
-2. 
+1.
+2.
 
-**Actual:** 
-**Expected:** 
+**Actual:**
+**Expected:**
 
 ## Cause
 
@@ -21,6 +21,6 @@ labels: bug
 
 ## Fix
 
-- [ ] 
+- [ ]
 
 <!-- Other places that use the same code and should be checked too. -->
